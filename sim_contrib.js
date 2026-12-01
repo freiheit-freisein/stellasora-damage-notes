@@ -27,6 +27,15 @@
     S.CH.forEach(c => { G.chars[c.id] = defChar(c.id); });
     return G;
   }
+  // 新しく作るとき・初期化のときの入力。defState() は共有コードの差分の基準なので変えない（変えると、前の共有コードの読み方が変わる）。
+  //   defState() の音符とロスレコは検証ビルド「テスト用2」（ウィロー）のもので、新しいビルドに残ると、画面に出ない水3・風7 で記録Lvがずれた（2026-12-01 rQy2uMQ）。
+  //   なので、音符は0、ロスレコは空で始める
+  function newState() {
+    const G = defState();
+    Object.keys(G.notes).forEach(n => { G.notes[n] = 0; });
+    G.lrMain = ["", "", ""]; G.lrSub = ["", "", ""];
+    return G;
+  }
   function merge(a, b) {
     Object.keys(b).forEach(k => { if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k]) && a[k] && typeof a[k] === "object" && !Array.isArray(a[k])) merge(a[k], b[k]); else a[k] = b[k]; });
     return a;
@@ -353,6 +362,6 @@
     return { g, score: recordScore(g), budget, log };
   }
 
-  S.contrib = { SLOTS, KIND_NAME, EMB_CATS, catOfKey, potTargets, POT_LV_MAX, POT_LV_EMB_MAX, defChar, defState, merge, optOf, LV_Q, isLv, lvAmt, qualOf, qVal, valTxt, embShort,
+  S.contrib = { SLOTS, KIND_NAME, EMB_CATS, catOfKey, potTargets, POT_LV_MAX, POT_LV_EMB_MAX, defChar, defState, newState, merge, optOf, LV_Q, isLv, lvAmt, qualOf, qVal, valTxt, embShort,
     rotDefault, rotCount, dmgParts, sum3, cmpOf, calcContrib, calcUpgrades, recordScore, recommendLR, planBuild };
 })(window.SIM);
