@@ -829,9 +829,15 @@
       <div class="foot"><button class="btn-add" data-act="lrpset:">この枠を空にする</button><span style="flex:1"></span><button class="btn-add pri" data-act="lrp-close">閉じる</button></div>`;
   }
   try { V.lrpFold = localStorage.getItem("stellasora-sim-lrpfold") === "1"; } catch (e) { /* 無視 */ }   // フィルタをたたんだかは、見る人ごとに覚えておく
+  const LRP_KEY = "stellasora-sim-lrpf", LRP_F = ["star", "el", "src", "role", "note"];
   function openLrDlg(path) {
     const [arr, idx] = path.split("."), cur = (G[arr] || [])[+idx], r = cur && LOSTRECORDS.find(x => x.id === cur);
-    V.lrp = { path, el: [r ? (r.element || "なし") : chOf(G.team.main).el], star: [], role: [], note: [], src: [], q: "" };
+    // しぼり込みの最初の形: 一度でもフィルタのボタンを押したら、このタブを閉じるまでは前回と同じ条件で開く。
+    //   まだ押していなければ、枠にロスレコがあればその属性、空なら すべて（2026-12-01 ユーザー）
+    let keep = null; try { keep = JSON.parse(sessionStorage.getItem(LRP_KEY)); } catch (e) { /* 無視 */ }
+    const F = keep && typeof keep === "object" ? keep : { el: r ? [r.element || "なし"] : [] };
+    V.lrp = { path, q: "" };
+    LRP_F.forEach(k => { V.lrp[k] = Array.isArray(F[k]) ? F[k].slice() : []; });
     $("lrDlg").showModal(); renderLrDlg(); $("lrDlg").scrollTop = 0;
   }
 
@@ -1154,13 +1160,21 @@
   const X_TAGS = ["#ステラソラ", "#ビルド"];
   let xTags = [false, false];
   try { const v = JSON.parse(localStorage.getItem("stellasora-sim-xtags2")); if (Array.isArray(v)) xTags = X_TAGS.map((t, i) => !!v[i]); } catch (e) { /* 無視 */ }
-  // 保存したビルドの一覧（名前の変更・コピー・削除）
+  // 保存したビルドの一覧（上書き・編集）。名前の変更・コピー・削除は「編集」のポップアップで行う
+  //   （ボタンを1行に4つ並べると「もう一度押して削除」で幅が足りず、ボタンが隠れたため・2026-12-01 ユーザー）
   function buildsHtml() {
     const names = Object.keys(savedBuilds());
     if (!names.length) return '<p class="muted">まだありません。</p>';
-    return `<table class="stt bl-t">${names.map((n, i) => V.renaming === n
-      ? `<tr><td colspan="2"><div class="ld-line" style="margin:0"><input type="text" id="bren" value="${esc(n)}"><button class="btn-add pri" data-act="brn-ok">決定</button><button class="btn-add" data-act="brn-no">やめる</button></div></td></tr>`
-      : `<tr><td title="${esc(n)}">${esc(n)}</td><td class="bl-b"><button class="btn-add" data-act="bov:${i}">${V.ovSure === n ? "もう一度押して上書き" : "上書き"}</button><button class="btn-add" data-act="brn:${i}">名前を変更</button><button class="btn-add" data-act="bcp:${i}">コピー</button><button class="btn-add" data-act="bdl:${i}">${V.delSure === n ? "もう一度押して削除" : "削除"}</button></td></tr>`).join("")}</table>`;
+    return `<table class="stt bl-t">${names.map((n, i) => `<tr><td title="${esc(n)}">${esc(n)}</td><td class="bl-b"><button class="btn-add" data-act="bov:${i}">${V.ovSure === n ? "もう一度押して上書き" : "上書き"}</button><button class="btn-add" data-act="bed:${i}">編集</button></td></tr>`).join("")}</table>`;
+  }
+  // 「編集」のポップアップ（V.editing＝編集中のビルドの名前、V.edMsg＝ポップアップの中のメッセージ）
+  function renderBuildDlg() {
+    const n = V.editing, m = V.edMsg;
+    $("buildBody").innerHTML = `<h2 id="buildDlgT">保存したビルドを編集</h2>
+      <div class="row"><label for="bren">名前</label><div class="ld-line" style="margin:0"><input type="text" id="bren" value="${esc(n)}"><button class="btn-add pri" data-act="bed-ren">名前を変える</button></div></div>
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-add" data-act="bed-cp">コピーを作る</button><button class="btn-add" data-act="bed-dl">${V.delSure === n ? "もう一度押して削除" : "削除"}</button></div>
+      ${m ? `<div class="msg${m.ng ? " ng" : " ok"}">${esc(m.t)}</div>` : ""}
+      <div class="foot"><button class="btn-add" data-act="bed-close">閉じる</button></div>`;
   }
   function renderShareTab() {
     const url = DV.url || "", sid = (/\/s\/([A-Za-z0-9]+)/.exec(url) || [])[1] || "";
@@ -1547,29 +1561,33 @@
     else if (a === "card-make") makeCard();
     else if (a === "potall") { V.potAll = !V.potAll; renderAll(); }
     else if (/^xtag:\d$/.test(a)) { const i = +a.slice(5); xTags[i] = !xTags[i]; try { localStorage.setItem("stellasora-sim-xtags2", JSON.stringify(xTags)); } catch (e) { /* 無視 */ } renderAll(); }
-    else if (/^(brn|bcp|bdl|bov):\d+$/.test(a) || a === "brn-ok" || a === "brn-no") {
-      const builds = savedBuilds(), names = Object.keys(builds), [op, i] = a.split(":"), n = names[+i];
-      const put = () => { try { localStorage.setItem(KEY_B, JSON.stringify(builds)); } catch (e) { /* 無視 */ } };
-      if (op !== "bov") V.ovSure = null;
-      if (op !== "bdl") V.delSure = null;
+    else if (/^(bed|bov):\d+$/.test(a)) {
+      const builds = savedBuilds(), [op, i] = a.split(":"), n = Object.keys(builds)[+i];
+      V.delSure = null;
       if (op === "bov" && n) {   // 今の入力で、保存したビルドを上書きする（2回押しで確定）
         if (V.ovSure !== n) { V.ovSure = n; return say("build", `「${n}」を今の入力で上書きします。よければ、もう一度押してください`); }
-        V.ovSure = null; builds[n] = clone(G); put(); say("build", `「${n}」を上書きしました`);
+        V.ovSure = null; builds[n] = clone(G); try { localStorage.setItem(KEY_B, JSON.stringify(builds)); } catch (e) { /* 無視 */ } say("build", `「${n}」を上書きしました`);
       }
-      else if (op === "brn") { V.renaming = n; V.delSure = null; DM.build = null; renderAll(); const el = $("bren"); if (el) { el.focus(); el.select(); } }
-      else if (a === "brn-no") { V.renaming = null; renderAll(); }
-      else if (a === "brn-ok") {
-        const old = V.renaming, el = $("bren"), nn = el ? el.value.trim() : "";
-        if (!nn) return say("build", "名前を入れてください", true);
-        if (nn !== old && builds[nn]) return say("build", `「${nn}」はもうあります。ほかの名前にしてください`, true);
-        const out = {}; names.forEach(k => { out[k === old ? nn : k] = builds[k]; });   // 並び順はそのまま
-        try { localStorage.setItem(KEY_B, JSON.stringify(out)); } catch (e) { /* 無視 */ }
-        V.renaming = null; say("build", `「${old}」を「${nn}」に変えました`);
+      else if (op === "bed" && n) { V.ovSure = null; V.editing = n; V.edMsg = null; DM.build = null; renderAll(); renderBuildDlg(); $("buildDlg").showModal(); const el = $("bren"); if (el) { el.focus(); el.select(); } }
+    }
+    else if (/^bed-(ren|cp|dl|close)$/.test(a)) {
+      const builds = savedBuilds(), names = Object.keys(builds), n = V.editing;
+      const put = o => { try { localStorage.setItem(KEY_B, JSON.stringify(o)); } catch (e) { /* 無視 */ } };
+      const edSay = (t, ng) => { V.edMsg = { t, ng: !!ng }; renderBuildDlg(); };
+      if (a !== "bed-dl") V.delSure = null;
+      if (a === "bed-close" || !builds[n]) { V.editing = null; V.delSure = null; $("buildDlg").close(); return; }
+      if (a === "bed-ren") {
+        const el = $("bren"), nn = el ? el.value.trim() : "";
+        if (!nn) return edSay("名前を入れてください", true);
+        if (nn === n) return edSay("名前が同じです");
+        if (builds[nn]) return edSay(`「${nn}」はもうあります。ほかの名前にしてください`, true);
+        const out = {}; names.forEach(k => { out[k === n ? nn : k] = builds[k]; });   // 並び順はそのまま
+        put(out); V.editing = nn; renderAll(); edSay(`「${n}」を「${nn}」に変えました`);
       }
-      else if (op === "bcp" && n) { let c = `${n}（コピー）`, k = 2; while (builds[c]) c = `${n}（コピー${k++}）`; builds[c] = clone(builds[n]); put(); say("build", `「${c}」を作りました`); }
-      else if (op === "bdl" && n) {
-        if (V.delSure !== n) { V.delSure = n; return say("build", `「${n}」を削除します。よければ、もう一度押してください`); }
-        V.delSure = null; delete builds[n]; put(); say("build", `「${n}」を削除しました`);
+      else if (a === "bed-cp") { let c = `${n}（コピー）`, k = 2; while (builds[c]) c = `${n}（コピー${k++}）`; builds[c] = clone(builds[n]); put(builds); renderAll(); edSay(`「${c}」を作りました`); }
+      else if (a === "bed-dl") {
+        if (V.delSure !== n) { V.delSure = n; return edSay(`「${n}」を削除します。よければ、もう一度「削除」を押してください`); }
+        V.delSure = null; V.editing = null; delete builds[n]; put(builds); $("buildDlg").close(); say("build", `「${n}」を削除しました`);
       }
     }
     else if (a.indexOf("pick:") === 0) { pickToggle(a.slice(5)); V.pickSure = false; DM.pick = null; renderAll(); }
@@ -1665,6 +1683,8 @@
     else if (a.indexOf("lrpf:") === 0) {   // しぼり込みのボタン: 押すたびに付け外し。「すべて」は外す
       const i1 = a.indexOf(":", 5), key = a.slice(5, i1), v = a.slice(i1 + 1), arr = V.lrp[key];
       if (!v) V.lrp[key] = []; else { const j = arr.indexOf(v); if (j >= 0) arr.splice(j, 1); else arr.push(v); }
+      const keep = {}; LRP_F.forEach(k => { keep[k] = V.lrp[k]; });
+      try { sessionStorage.setItem(LRP_KEY, JSON.stringify(keep)); } catch (e) { /* 無視 */ }
       renderLrDlg();
     }
     else if (a.indexOf("lrpset:") === 0) {

@@ -382,8 +382,10 @@
   // そこから: 音符の数字は 枠の上端から 58〜103 上・左端から 168〜998、アイコンの真ん中は 枠の上端から 136 上
   // 音符: 左から ステータスの7つ（S.NOTE_BASE の順）、そのあとに属性の音符。属性はアイコンの色（色相）で決める（幸運と地は色が近いので、並び順で分ける）
   // メインのロスレコ: アシスト効果の名前から引く（名前はロスレコごとに違う）。1行がロスレコ1枚（左右がそのロスレコのアシスト2つ）
-  const findAssist = P => {
-    const runs = whiteRuns(P, 200, Math.max(60, Math.round(P.W * 0.08))), byY = {};
+  // 未発動のアシストは灰色の枠（1920x1080 で RGB 160 前後）なので、白い枠で見つからないときは 140 より明るい区間で探し直す（2026-12-01）
+  const findAssist = P => findAssistAt(P, 200) || findAssistAt(P, 140);
+  const findAssistAt = (P, thr) => {
+    const runs = whiteRuns(P, thr, Math.max(60, Math.round(P.W * 0.08))), byY = {};
     runs.forEach(r => { (byY[r.y] = byY[r.y] || []).push(r); });
     const rows = [];
     Object.keys(byY).forEach(y => {
@@ -430,37 +432,80 @@
       // 読んだ文字と、ロスレコごとの近さ（0〜1、小さいほど近い）。アシスト名との 編集距離 ÷ 名前の長さ（文字の一部に含まれる形でも見る）
       const nearOf = t => { const o = {}; if (!t) return o; AS.forEach(([nm, id, raw]) => { const d = Math.min(lev(t, nm), findIn(t, nm)) / nm.length; if (o[id] == null || d < o[id].d) o[id] = { d, nm: raw }; }); return o; };
       const okD = 0.3;
+      // 未発動のアシストは灰色の枠で、名前の真ん中に「未発動」の帯（1920x1080 で 枠の左から 218〜363）が重なる。
+      // 灰色の枠は、帯の左（100〜212）と右（364〜560）に見える文字だけを読み、名前の頭と終わりに合わせる（2026-12-01）
+      const okP = 0.34;
+      const grayAt = (x, ry) => {
+        let n = 0, sum = 0;
+        for (let yy = Math.round(ry + 75 * s); yy < Math.min(P.H, ry + 100 * s); yy += 2) for (let xx = Math.round(x + 250 * s); xx < Math.min(P.W, x + 550 * s); xx += 4) {
+          const i = (yy * P.W + xx) * 4; sum += Math.min(P.D[i], P.D[i + 1], P.D[i + 2]); n++;
+        }
+        return n > 0 && sum / n < 190;   // 白い枠は 200 より上、灰色の枠は 160 前後
+      };
+      const readBox = async (x0, x1, ry, good) => {
+        let t = "";
+        for (const [h, mode] of [[60, "dark"], [90, "otsu"]]) {
+          const cv = cropBW(img, x0, ry + 12 * s, x1, ry + 60 * s, h, mode);
+          t = cv ? normA((await w.recognize(cv.c)).data.text.replace(/\s/g, "")) : "";
+          if (good(t)) break;
+        }
+        return t;
+      };
+      // 名前の一部（頭 pre・終わり suf）との近さ。読めた文字が2文字より少ないときは合わないことにする
+      //   帯の右は、名前が短いと何も書いていない所で、背景の模様を文字と読むことがあるので、終わりは合うときだけ使う
+      const partD = (pre, suf, nm) => {
+        const side = (t, cut) => { let b = 99; for (let L = Math.max(1, t.length - 1); L <= t.length + 1; L++) b = Math.min(b, lev(t, cut(L))); return b; };
+        const ep = pre ? side(pre, L => nm.slice(0, L)) : 0, d1 = pre.length >= 2 ? ep / pre.length : 1;
+        if (!suf) return d1;
+        const n = pre.length + suf.length, d2 = (ep + side(suf, L => nm.slice(-L))) / n;
+        return Math.min(d1, n >= 2 ? d2 : 1);
+      };
+      const nearPart = (pre, suf) => { const o = {}; AS.forEach(([nm, id, raw]) => { const d = partD(pre, suf, nm); if (o[id] == null || d < o[id].d) o[id] = { d, nm: raw }; }); return o; };
       // メインのロスレコは必ず3枚（ないと出発できない）で、同じものは2枚入らない（2026-11-22 ユーザー）。なので、段は必ず3つ読み、ロスレコは重ならないように決める
       const rowsR = [];
       for (let row = 0; row < 3; row++) {
         const ry = A.y0 + row * 119 * s, got = [];
         for (const cx of [0, 596]) {
           const x = A.x0 + cx * s;
-          let t = "", near = {};
-          if (ry + 60 * s <= P.H + 2) for (const [h, mode] of [[60, "dark"], [90, "otsu"]]) {
-            const cv = cropBW(img, x + 100 * s, ry + 12 * s, x + 560 * s, ry + 60 * s, h, mode);
-            t = cv ? normA((await w.recognize(cv.c)).data.text.replace(/\s/g, "")) : "";
-            near = nearOf(t);
-            if (Object.values(near).some(o => o.d <= okD)) break;
+          if (ry + 60 * s > P.H + 2) { got.push({ t: "", near: {} }); continue; }
+          if (grayAt(x, ry)) {
+            const pre = await readBox(x + 100 * s, x + 212 * s, ry, t => t.length >= 2);
+            const suf = await readBox(x + 364 * s, x + 560 * s, ry, t => t.length >= 1);
+            got.push({ t: pre + "…" + suf, near: nearPart(pre, suf), part: true });
+            continue;
           }
+          const t = await readBox(x + 100 * s, x + 560 * s, ry, t => Object.values(nearOf(t)).some(o => o.d <= okD));
+          const near = nearOf(t);
           got.push({ t, near });
           if (Object.values(near).some(o => o.d === 0)) break;   // 名前がぴったり合ったら、右の枠は読まない（速くするため）
         }
-        // 段ごとに、左右の名前のうち近いほうを、そのロスレコの近さとする
-        const near = {};
-        got.forEach(g => Object.keys(g.near).forEach(id => { if (!near[id] || g.near[id].d < near[id].d) near[id] = g.near[id]; }));
-        rowsR.push({ got, near });
+        // 段ごとのロスレコの近さ: 白い枠は左右の近いほう。灰色の枠は、同じロスレコの2つなので左右の平均（片方だけならそれ）
+        const near = {}, ids = new Set();
+        got.forEach(g => Object.keys(g.near).forEach(id => ids.add(id)));
+        ids.forEach(id => {
+          const full = got.filter(g => !g.part && g.near[id]).map(g => g.near[id]);
+          const part = got.filter(g => g.part && g.near[id]).map(g => g.near[id]);
+          full.forEach(o => { if (o.d <= okD && (!near[id] || o.d < near[id].d)) near[id] = o; });
+          if (part.length) {
+            const d = part.reduce((a, o) => a + o.d, 0) / part.length;
+            if (d <= okP && (!near[id] || d < near[id].d)) near[id] = { d, nm: part.map(o => o.nm).join("・"), part: true };
+          }
+        });
+        // 名前の一部だけで決めたときに、ほかのロスレコも同じくらい近いなら、この段は「読めませんでした」にする
+        const cand = Object.keys(near).sort((a, b) => near[a].d - near[b].d);
+        const amb = cand.length > 1 && near[cand[0]].part && near[cand[1]].d - near[cand[0]].d < 0.1;
+        rowsR.push({ got, near: amb ? {} : near, amb });
       }
       // 近い組から順に決める（同じロスレコは1段だけ）
       const pairs = [];
-      rowsR.forEach((r, i) => Object.keys(r.near).forEach(id => { if (r.near[id].d <= okD) pairs.push({ i, id, d: r.near[id].d }); }));
+      rowsR.forEach((r, i) => Object.keys(r.near).forEach(id => pairs.push({ i, id, d: r.near[id].d })));
       pairs.sort((a, b) => a.d - b.d);
       const pick = [null, null, null], used = new Set();
       pairs.forEach(p => { if (pick[p.i] == null && !used.has(p.id)) { pick[p.i] = p; used.add(p.id); } });
       const lrs = rowsR.map((r, i) => {
-        const p = pick[i], read = r.got.map(g => g.t).join(" / ");
+        const p = pick[i], read = r.got.map(g => g.t).join(" / ") + (r.amb ? "（未発動で名前が一部しか見えず、候補が2つ以上あります）" : "");
         if (!p) return { id: null, read };
-        const names = r.got.map(g => g.near[p.id]).filter(o => o && o.d <= okD).map(o => o.nm);
+        const names = r.got.map(g => g.near[p.id]).filter(o => o && o.d <= (r.near[p.id].part ? okP : okD)).map(o => o.nm);
         return { id: p.id, names, read, other: p.d > 0.15 };   // 少し離れているもの（2文字ほど違う）は「要確認」
       });
       return { notes, lrs, warn };
