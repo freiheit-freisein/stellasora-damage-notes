@@ -345,8 +345,7 @@ window.SIM = window.SIM || {};
       });
     };
     team.forEach((oid, oi) => {
-      const c = chs[oi], cs = G.chars[oid], spec = SPEC[oid];
-      if (!spec) return;
+      const c = chs[oi], cs = G.chars[oid], spec = SPEC[oid] || {};   // 素質が未登録（空）の巡遊者でも、心相は計算に入れる（カエデ）
       const roleT = TREKKERS.find(x => x.en === c.en), roleList = new Set();
       ((roleT && roleT.potentials && roleT.potentials[oi === 0 ? "main" : "support"]) || []).forEach(g => g.potentials.forEach(x => roleList.add(x.name)));   // 主力のときは主力の素質だけ、支援のときは支援の素質だけ
       Object.keys(spec).forEach(name => {

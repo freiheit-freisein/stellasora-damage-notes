@@ -41,5 +41,6 @@ window.TREKKER_JA = {
 "Springseek Coronis": "クルニス（華服）",
 "Suntide Willow": "ウィロー（水着）",
 "Firstlight Noya": "セイナ（原点）",
-"Suguha": "スグハ"
+"Suguha": "スグハ",
+"Kaede": "カエデ"
 };

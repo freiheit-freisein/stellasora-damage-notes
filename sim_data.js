@@ -156,6 +156,17 @@ window.SIM = window.SIM || {};
         support: [H(2, 0, 1, "basic", "スキャニング", "sScan", ["support", "scan"]), H(2, 1, 5, "basic", "レーダーマップ（2秒ごと・10秒間）", "sRadar", ["support", "radar"])],
         ult: [H(3, 0, 6, "ult", "ジオ・マテリアライズ（3秒ごと・20秒間）", "uGeo", ["ult"])],
       } });
+  // カエデ（2026-12-04 実装）。data/trekkers_new.js に数値がそろって TREKKERS に入ったときだけ足す。共有コードの辞書には入らない（sim_share.js の V2_CHARS）
+  //   主力スキルは通常の「落火散華」（293%）だけ。灼熱が2回重なって変わる「落火散華・錦火」（585%・315%）と、焔華の印ダメージ（95%）は入れていない
+  //   華一輪（気くばり中 1.5秒ごと）は持続の長さが分からないので、1回として計算。必殺技の盾は0.5秒ごと・8秒間で16回
+  if ((window.TREKKERS || []).some(t => t.en === "Kaede")) S.CH.push(
+    { id: "kaede", en: "Kaede", jp: "カエデ", el: "火", ref: "atk", role: "バランサー", trust0: 0, talent0: 0, talentBonus: { crit: 0.03 },   // 心相1凸で会心ダメージ +6%（1つ目の節の画面。他の節は1つ目と同じと仮定） v2: true,
+      hits: {
+        basic: [H(0, 0, 1, "basic", "1撃目（1発目）", "b1a", ["basic"]), H(0, 1, 1, "basic", "1撃目（2発目）", "b1b", ["basic"]), H(0, 2, 1, "basic", "2撃目", "b2", ["basic"]), H(0, 3, 1, "basic", "3撃目", "b3", ["basic"])],
+        main: [H(1, 0, 1, "skill", "盾の一撃", "mShield", ["main"])],
+        support: [H(2, 0, 1, "basic", "錦穿火", "sPierce", ["support", "pierce"]), H(2, 1, 1, "skill", "華一輪（1.5秒ごと。回数は仮に1）", "sBloom", ["support", "bloom"])],
+        ult: [H(3, 0, 1, "ult", "盾を投げる", "uThrow", ["ult"]), H(3, 1, 16, "ult", "盾の継続ダメージ（0.5秒ごと・8秒間）", "uTick", ["ult"]), H(3, 2, 1, "ult", "盾の爆発", "uBlast", ["ult"]), H(3, 3, 4, "ult", "華弁×4", "uPetal", ["ult"])],
+      } });
   // 残りの巡遊者（自動）: data/sim_chars_auto.js（tools/build_chars.py が英語Wikiのスキルの説明文から作ったヒット）。上の手で書いた定義が優先
   (window.SIM_CHARS_AUTO || []).forEach(c => { if (!S.CH.some(x => x.en === c.en)) S.CH.push(c); });
   // 心相の小さい節のうち、ダメージ系（属性・通常攻撃・スキル・必殺技・会心ダメージ）の値。計算は心相の値（0〜50）を5ごとの段階で持つので、★5は1凸＝2段階（★4は0.5凸＝1段階）。
