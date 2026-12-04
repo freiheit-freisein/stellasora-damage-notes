@@ -494,6 +494,15 @@
     { id: "roseN", skill: "support", idx: 2, n: 0, k: "cnt", hit: "sRose", tag: "rose", def: 1, min: 1, max: 6, nodict: true,
       txt: () => "ローゼンアンプル（6つ）のうち、同じ敵に当たる数。ローゼンアンプルのヒットと、消滅のダメージ（追加処方）をこの数倍にします（2〜3個当たることが多い）" },
   ];
+  // カエデの主力スキル: 盾の攻撃がダメージを与えると灼熱（8秒・自身の火属性ダメージ、2重まで・主力スキル1回で1つ）。
+  //   2重で次の主力スキルが錦火になり、灼熱はすべて熾炎（8秒・自身の火属性ダメージ）に変わる。値は Lv4 の画面（灼熱 9.3%・熾炎 18.7%）、ほかの Lv は推定。
+  //   2026-12-04 の録画（徽章なし・主力スキル Lv4）で、灼熱1重のあとのヒットが ×1.092、2重のあとが ×1.184（属性ダメージ 1.009 → 1.102・1.195）と一致。
+  //   灼熱は盾が当たった「あと」に付くので、その主力スキルの盾の一撃には、それより前に付いた分だけが乗る。同時に使えるのは、どれか1つだけ
+  S.SKILL_FX.kaede = [
+    { id: "shaku1", skill: "main", idx: 1, n: 4, k: "W", to: "self", off: true, nodict: true, txt: v => `灼熱1重：自身の火属性ダメージ +${v}%（8秒。盾の攻撃のあと。この3つは、どれか1つだけオンにしてください）` },
+    { id: "shaku2", skill: "main", idx: 1, n: 4, k: "W", to: "self", mul: 2, off: true, nodict: true, txt: v => `灼熱2重：自身の火属性ダメージ +${Math.round(v * 2 * 10) / 10}%（1重 +${v}%）` },
+    { id: "shien", skill: "main", idx: 1, n: 5, k: "W", to: "self", off: true, nodict: true, txt: v => `熾炎：自身の火属性ダメージ +${v}%（8秒。錦火を発動したとき）` },
+  ];
   S.skillCnt = (G, id, fx) => { const v = (G.skN || {})[id + ":" + fx.id]; return v == null || v === "" ? fx.def : Math.max(fx.min, Math.min(fx.max, +v || fx.def)); };
   S.SKILL_NAME = { basic: "通常攻撃", main: "主力スキル", support: "支援スキル", ult: "必殺技" };
 

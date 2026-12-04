@@ -112,4 +112,7 @@
       ] },
     ],
   });
+  // 儚雲（w90）。Wiki のデータは基礎ステータスが空で、攻撃力 0 として計算されていた。画面で確かめた値は 薄暮・長閑 と同じ HP 50・攻撃力 233（ユーザーの画面 2026-12-04、録画の通常攻撃・盾の一撃と一致）
+  const hakumo = L.find(x => x.id === "w90");
+  if (hakumo && !(hakumo.stats || {}).baseAtk) hakumo.stats = { baseHp: 50, baseAtk: 233 };
 })();
