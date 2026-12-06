@@ -1,5 +1,5 @@
 // 光チーム（セイナ(原点)・ホタル・ティリア）の素質の効果。Wiki（英語）の文章を読んで、計算に入れる効果に分類した表。
-// 数値は data/trekkers.js の nums（Lv1〜6）から取る（Lv7以降は直線延長）。Wikiの文章にだけある数値は raw / arr に書く。
+// 数値は data/trekkers.js の nums（Lv1〜6）から取る（Lv7以降は data/pot_lv79.js の確定値。無ければ直線延長）。Wikiの文章にだけある数値は raw / arr に書く。
 // 効果 e:  k = 効果の種類
 //   W/Bs/Bb/Bu = 属性/スキル/通常/必殺ダメージ加算   atkPct = 攻撃力%   hpFlat/atkFlat = 基礎HP/基礎攻撃力の加算(掛け算の前)
 //   pen = 属性耐性貫通   mark = 印ダメージ加算   critRate/critDmg = 会心率/会心ダメージ(ht=種別 tags=対象のタグ)
@@ -29,9 +29,9 @@ window.SIM = window.SIM || {};
       "Astral Brilliance": { txt: "光属性の人数×耐性貫通", e: [{ k: "pen", n: 0, flat: true, perLux: true }] },
       "Searing Sun": { txt: "残光の敵に光属性ダメージ＋、最大HP＋（基礎値に加算）", e: [{ k: "W", n: 0, cond: "glimmer" }, { k: "hpFlat", n: 1, flat: true }] },
       "Veteran's Grit": { txt: "最大HP＋（基礎値に加算）", e: [{ k: "hpFlat", n: 0, flat: true }] },
-      "Argent Mirage: Legion's End": { txt: "スキルダメージ＋／必殺（長剣形態）に光刃7発（スキル）", e: [{ k: "Bs", n: 1, over: { 7: 65, 8: 70, 9: 75 } }, X("ult", "光刃（Argent Mirage）", { n: 0, c: 7, tags: ["glow", "long"], over: { 7: 130, 8: 140, 9: 150 } })] },
+      "Argent Mirage: Legion's End": { txt: "スキルダメージ＋／必殺（長剣形態）に光刃7発（スキル）", e: [{ k: "Bs", n: 1, over: { 7: 66, 8: 70.5, 9: 75 } }, X("ult", "光刃（Argent Mirage）", { n: 0, c: 7, tags: ["glow", "long"], over: { 7: 132, 8: 141, 9: 150 } })] },
       "Empyrean Starfall: Devil's End": { txt: "通常攻撃ダメージ＋／必殺（大剣形態）のフィールド 41〜165%×6（通常）", e: [{ k: "Bb", n: 1 }, X("ult", "フィールド（Devil's End）", { n: 0, c: 6, t: "basic", tags: ["great"] })] },
-      "Guiding Star": { txt: "（閃星の戦乙女）閃星効果中の会心ダメージ＋（Lv6 +60%・Lv7 +65%・Lv8 +70%・Lv9 +75%）", e: [{ k: "critDmg", n: 0, over: { 7: 65, 8: 70, 9: 75 } }] },   // Lv9=75% は画面で確認（2026-11-03・Discord）
+      "Guiding Star": { txt: "（閃星の戦乙女）閃星効果中の会心ダメージ＋（Lv6 +60%・Lv7 +66%・Lv8 +70.5%・Lv9 +75%）", e: [{ k: "critDmg", n: 0, over: { 7: 66, 8: 70.5, 9: 75 } }] },   // Lv9=75% は画面で確認（2026-11-03・Discord）。Lv7・8 は確認ページの確定値（data/pot_lv79.js が優先）
       "Tempest Scourge": { txt: "支援スキル：大剣の攻撃のあと、星雷陣 256%×6（通常・支援スキルのLvで伸びる）", e: [X("support", "星雷陣（Tempest Scourge）", { m: 256, lv: "support", c: 6, t: "basic", tags: ["great"] })] },
       "Inquisitor's Edge": { txt: "支援スキル：大剣の攻撃時、星雷11本（各140%・通常・支援スキルのLvで伸びる）", e: [X("support", "星雷（Inquisitor's Edge）", { m: 140, lv: "support", c: 11, t: "basic", tags: ["starfall"] })] },
       "Radiant Sever": { txt: "通常攻撃ダメージ＋（最大3重）", e: [{ k: "Bb", n: 0, stk: 3 }] },
@@ -184,9 +184,12 @@ window.SIM = window.SIM || {};
   const last = a => a[a.length - 1];
   const numsOf = (c, name) => {
     const t = TREKKERS.find(x => x.en === c.en);
-    for (const grp of ["main", "support"]) for (const b of (t.potentials[grp] || [])) for (const p of b.potentials) if (p.name === name) return { nums: p.nums, core: p.type === 1 };
-    return { nums: [], core: false };
+    const l79 = ((window.POT_LV79 || {})[c.en] || {})[name] || {};
+    for (const grp of ["main", "support"]) for (const b of (t.potentials[grp] || [])) for (const p of b.potentials) if (p.name === name) return { nums: p.nums, core: p.type === 1, l79 };
+    return { nums: [], core: false, l79 };
   };
+  // 素質 Lv7〜9 の確定値（data/pot_lv79.js：確認ページで確定した値）があれば、効果の over より優先して使う（2026-12-06）
+  const overOf = (over, info, n) => { const f = info && info.l79 && info.l79[n]; return f ? Object.assign({}, over, f) : over; };
   // Lv7以降は、既定では直前の差のまま延長（眩い正義 Lv7=+345% と一致）。値が分かっているものは over で上書きする。
   // 閃光の奥義 Lv9 は、直前の差で延長した値（光刃174%・スキルダメ+87%）より低い実値（150%・+75%(Max表示)）なので over に入れてある。
   // Lv7以降: ext="cap" ならLv6のまま（上がらない・未確定）、既定は直前の増え方で延長（推定）。over で、Lvごとの値を直接指定
@@ -273,7 +276,7 @@ window.SIM = window.SIM || {};
   const coreLvOf = (en, pn, m) => { const h = coreLvHit(en, pn, m); return h ? h.k : null; };
   const DEFK = { defDown: 1, defPen: 1 };   // 実数で持つ効果（防御力低下・防御貫通）
   // 確率: prob = 決まった確率、probN = 素質の数値の番号（Lvで変わる確率。probOver でLvごとに上書き）
-  const probOf = (e, lv, info) => e.prob != null ? e.prob : e.probN != null ? lvVal(info.nums[e.probN] || [0], lv, e.probOver, e.ext || info.ext) / 100 : null;
+  const probOf = (e, lv, info) => e.prob != null ? e.prob : e.probN != null ? lvVal(info.nums[e.probN] || [0], lv, overOf(e.probOver, info, e.probN), e.ext || info.ext) / 100 : null;
   function collect(G, team) {
     const chs = team.map(id => S.CH.find(c => c.id === id));
     // 「光属性の全員」などは、効果を持つ巡遊者と同じ属性の全員として扱う（光チーム以外にも使えるようにした）
@@ -302,7 +305,7 @@ window.SIM = window.SIM || {};
       let v = 0;
       if (e.raw != null) v = e.raw;
       else if (e.arr) v = lvVal(e.arr, lv, e.over, e.ext || info.ext) / (e.k === "extra" ? 1 : 100);
-      else if (e.n != null) v = lvVal(info.nums[e.n] || [0], lv, e.over, e.ext || info.ext) / (e.flat || e.k === "extra" || DEFK[e.k] ? 1 : 100);   // 防御貫通・防御力低下は実数
+      else if (e.n != null) v = lvVal(info.nums[e.n] || [0], lv, overOf(e.over, info, e.n), e.ext || info.ext) / (e.flat || e.k === "extra" || DEFK[e.k] ? 1 : 100);   // 防御貫通・防御力低下は実数
       const skey = key + (e.sk ? ":" + e.sk : "");
       let stk = (cs.pstk || {})[skey];
       if (stk == null || stk === "") stk = e.stk0 != null ? e.stk0 : (e.stk || 1);   // stk0 = 既定の重複数（最大の stk と違うとき）
@@ -412,7 +415,7 @@ window.SIM = window.SIM || {};
       let v = 0;
       if (e.raw != null) v = e.raw;
       else if (e.arr) v = lvVal(e.arr, lv, e.over, e.ext || ext) / (e.k === "extra" ? 1 : 100);
-      else if (e.n != null) v = lvVal(info.nums[e.n] || [0], lv, e.over, e.ext || ext) / (e.flat || e.k === "extra" || DEFK[e.k] ? 1 : 100);
+      else if (e.n != null) v = lvVal(info.nums[e.n] || [0], lv, overOf(e.over, info, e.n), e.ext || ext) / (e.flat || e.k === "extra" || DEFK[e.k] ? 1 : 100);
       const xh = e.k === "extra" && !e.lv ? coreLvHit(c && c.en, name, e.m != null ? e.m : v) : null, xlv = e.k === "extra" ? (e.lv || (xh && xh.k)) : null;
       if (e.k === "extra") {
         const tj = t => TAGJ[t] || t;
