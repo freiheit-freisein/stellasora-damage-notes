@@ -197,8 +197,10 @@ window.SIM = window.SIM || {};
     lv = Math.max(lv, 1);
     if (over && over[lv] != null) return over[lv];
     if (arr.length < 2 || lv <= arr.length) return arr[Math.min(lv, arr.length) - 1];
-    if (ext === "cap") return arr[arr.length - 1];
-    return arr[arr.length - 1] + (arr[arr.length - 1] - arr[arr.length - 2]) * (lv - arr.length);
+    // Lv6 を over で直してあるときは、直した Lv6 から延長する（好機発見は Lv6 だけゲームの値 20.2 で、Wiki の 14.9 から延長すると Lv7 が Lv6 より下がっていた。2026-12-07）
+    const top = over && over[arr.length] != null ? over[arr.length] : arr[arr.length - 1];
+    if (ext === "cap") return top;
+    return top + (arr[arr.length - 1] - arr[arr.length - 2]) * (lv - arr.length);
   };
 
   // 心相（凸）の戦闘中の効果。段階が 10×n 以上で有効。説明文はゲームの画面から。
