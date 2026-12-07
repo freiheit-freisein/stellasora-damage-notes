@@ -17,12 +17,12 @@ window.SIM = window.SIM || {};
   const SPEC = {
     noya: {
       "Lucent Blitz": { txt: "主力スキル：長剣 +4回、光刃9発（各60%・スキル。主力スキルのLvで伸びる）", e: [{ k: "count", hit: "mLong", add: 4 }, X("main", "光刃（Lucent Blitz）", { m: 60, lv: "main", c: 9, tags: ["glow", "long"] })] },
-      "Dawnflare": { txt: "主力スキル：暁光乱刃 376%×6（スキル）／通常攻撃の突進：光刃3発（各60%）。どちらも主力スキルのLvで伸びる", e: [X("main", "暁光乱刃（Dawnflare）", { m: 376, lv: "main", c: 6, tags: ["long"] }), X("basic", "突進の光刃（Dawnflare）", { m: 60, lv: "main", c: 3, tags: ["glow", "long"] })] },
+      "Dawnflare": { txt: "主力スキル：暁光乱刃 376%×6（スキル）／通常攻撃の突進：光刃3発（各60%）。どちらも主力スキルのLvで伸びる", e: [X("main", "暁光乱刃（Dawnflare）", { m: 376, lv: "main", c: 6, tags: ["long", "special"] }), X("basic", "突進の光刃（Dawnflare）", { m: 60, lv: "main", c: 3, tags: ["glow", "long"] })] },
       "Prism Warp": { txt: "光刃が戻って追加ダメージ（スキル）＋長剣・光刃のスキル会心率（会心率は(Max!)でLv6から上がらない）", e: [X("*", "光刃の戻り（Prism Warp）", { n: 0, perGlow: true, tags: ["glow"] }), { k: "critRate", n: 1, tags: ["long", "glow"], ht: "skill", ext: "cap" }] },
       "Resolve: Blitz": { txt: "残光の敵に、長剣・光刃の倍率 ×(1+x)", e: [{ k: "mult", n: 0, tags: ["long", "glow"], cond: "glimmer" }] },
       "Lucent Tide": { txt: "（逆転の光明）光刃が印を発動できる（未反映）／主力スキル後12秒：セイナのスキル会心率＋（(Max!)でLv6から上がらない）、光のバランサーのスキル会心ダメ＋（2重）", e: [{ k: "critRate", n: 0, ht: "skill", stk: 2, ext: "cap" }, { k: "critDmg", n: 1, ht: "skill", stk: 2, to: "luxVers" }] },
       "Stardust Descent": { txt: "主力スキル：星雷2本（各64%・通常・主力スキルのLvで伸びる）／突進が大剣250%（通常攻撃のLvで伸びる・推定）＋星雷に置き換わる（印の発動で星雷1本は未反映）", e: [X("main", "星雷（Stardust Descent）", { m: 64, lv: "main", c: 2, t: "basic", tags: ["starfall"] }), { k: "drop", hit: "sprint" }, X("basic", "突進の大剣（Stardust Descent）", { m: 250, lv: "basic", t: "basic", tags: ["great"] }), X("basic", "突進の星雷", { m: 64, lv: "main", t: "basic", tags: ["starfall"] })] },
-      "Sinbreaker": { txt: "特殊通常攻撃「星震の斬撃」 623%×2（通常・大剣・主力スキルのLvで伸びる）／通常攻撃の中の大剣の攻撃だけ、通常攻撃ダメージ +20%", e: [X("basic", "星震の斬撃（特殊通常攻撃）", { m: 623, lv: "main", c: 2, t: "basic", tags: ["great"] }), { k: "Bb", raw: 0.20, tags: ["great"], grp: "basic" }] },
+      "Sinbreaker": { txt: "特殊通常攻撃「星震の斬撃」 623%×2（通常・大剣・主力スキルのLvで伸びる）／通常攻撃の中の大剣の攻撃だけ、通常攻撃ダメージ +20%", e: [X("basic", "星震の斬撃（特殊通常攻撃）", { m: 623, lv: "main", c: 2, t: "basic", tags: ["great", "special"] }), { k: "Bb", raw: 0.20, tags: ["great"], grp: "basic" }] },
       "Eclipse Phantom": { txt: "ジャッジメント後のフィールド 41〜165%×6（通常）＋大剣・スターフォールの通常会心率", e: [X("basic", "フィールド（Eclipse Phantom）", { n: 0, c: 6, t: "basic", tags: ["great"] }), { k: "critRate", n: 1, tags: ["great", "starfall"], ht: "basic" }] },
       "Gavel of Absolution": { txt: "スターフォール消滅時の雷撃（通常）＋通常会心率", e: [X("*", "雷撃（Gavel of Absolution）", { n: 0, t: "basic", perTag: "starfall" }), { k: "critRate", n: 1, ht: "basic" }] },
       "Resolve: Sunder": { txt: "大剣の攻撃と星雷に防御貫通 +15〜60（空壺ノ王で実測と一致・2026-11-11）", e: [{ k: "defPen", n: 0, tags: ["great", "starfall"] }] },
@@ -205,10 +205,11 @@ window.SIM = window.SIM || {};
   const HEART = {
     noya: [
       { n: 1, name: "血と砂の過去", txt: "閃星の効果中、会心ダメージ +12%。ダメージを与えた時に閃星を獲得（5分に1回）。下の「閃星」中のチェックで、すべての攻撃の会心に入る", e: [] },
-      { n: 2, name: "閃銀騎士の責務", txt: "最大HP +10%（戦闘中だけ。外の画面には出ない）。特殊主力スキル・特殊通常攻撃は、残光が付いた敵へのダメージ倍率 +36%（この倍率は未反映）", e: [{ k: "hpPct", raw: 0.10 }] },
+      { n: 2, name: "閃銀騎士の責務", txt: "最大HP +10%（戦闘中だけ。外の画面には出ない）。特殊主力スキル（暁光乱刃）・特殊通常攻撃（星震の斬撃）は、残光が付いた敵へのダメージ倍率 +36%（素質の「倍率」と足し算）", e: [{ k: "hpPct", raw: 0.10 }, { k: "mult", raw: 0.36, tags: ["special"], cond: "glimmer" }] },
       { n: 3, name: "運命を超える覚悟", txt: "エリート以上の敵への光属性ダメージ +18%（未反映）", e: [] },
       { n: 4, name: "闇夜に輝く一番星", txt: "光の印を発動した後8秒、通常攻撃ダメージ +24%（未反映）", e: [] },
-      { n: 5, name: "最高の名前", txt: "HPが20%超のとき、長剣の倍率 +21%・大剣の倍率 +18%（未反映）", e: [] },
+      // 「長剣」に光刃は入れない（彗星の構えなどの素質は「長剣による攻撃と光刃」と分けて書いている）。HPが20%超は、いつも満たすとして計算（2026-12-07）
+      { n: 5, name: "最高の名前", txt: "HPが20%超のとき、長剣の倍率 +21%（光刃は除く）・大剣の倍率 +18%（素質の「倍率」と足し算。HP20%超は常に満たすとして計算）", e: [{ k: "mult", raw: 0.21, tags: ["long"], not: ["glow"] }, { k: "mult", raw: 0.18, tags: ["great"] }] },
     ],
     firefly: [
       { n: 1, name: "無邪気な光", txt: "チーム内が光の印を発動した後6秒、敵の光被ダメージ +14%", e: [{ k: "taken", raw: 0.14, to: "enemy" }] },
@@ -335,7 +336,7 @@ window.SIM = window.SIM || {};
         if (e.k === "markMult") { a.markMult *= 1 + v; return; }   // 印ダメージの別枠（印ダメージ+の足し算とは別に掛ける）
         if (e.k === "takenSkill") { a.takenSkill *= 1 + v; return; }
         if (e.k === "takenBasic") { a.takenBasic = (a.takenBasic || 1) * (1 + v); return; }
-        if (e.k === "mult" || e.k === "critRate" || e.k === "critDmg" || ((e.tags || e.grp) && (e.k === "Bs" || e.k === "Bb" || e.k === "Bu" || e.k === "W" || e.k === "atkPctHit"))) { a.mods.push({ k: e.k, v, tags: e.tags || null, ht: e.ht || null, grp: e.grp || null, cond: e.cond || null }); return; }
+        if (e.k === "mult" || e.k === "critRate" || e.k === "critDmg" || ((e.tags || e.grp) && (e.k === "Bs" || e.k === "Bb" || e.k === "Bu" || e.k === "W" || e.k === "atkPctHit"))) { a.mods.push({ k: e.k, v, tags: e.tags || null, not: e.not || null, ht: e.ht || null, grp: e.grp || null, cond: e.cond || null }); return; }
         if (e.k === "defPen" && (e.tags || e.ht || e.grp)) { a.mods.push({ k: "defPen", v, tags: e.tags || null, ht: e.ht || null, grp: e.grp || null, cond: null }); return; }   // 特定の攻撃だけの防御貫通
         if (e.k === "mark") { a.markAdd += v; return; }
         if (a[e.k] != null) a[e.k] += v;
@@ -399,7 +400,7 @@ window.SIM = window.SIM || {};
   const KJ = { W: el => el + "属性ダメージ", Bs: "スキルダメージ", Bb: "通常攻撃ダメージ", Bu: "必殺技ダメージ", mark: "印ダメージ", markMult: "印ダメージ（別枠の掛け算）",
     atkPct: "攻撃力", hpPct: "最大HP", hpFlat: "基礎HP", atkFlat: "基礎攻撃力", pen: "耐性貫通", critRate: "会心率", critDmg: "会心ダメージ", atkPctHit: "攻撃力",
     taken: el => "敵の" + el + "属性被ダメージ", takenSkill: "敵のスキル被ダメージ", takenBasic: "敵の通常攻撃被ダメージ", takenMark: "敵の印被ダメージ（別枠の掛け算）", mult: "ダメージ（別枠の掛け算）", defDown: "敵の防御力低下", defPen: "防御貫通" };
-  const TAGJ = { obs: "観測点", scan: "スキャニング", radar: "レーダーマップ", anchor: "グランドアンカー", frogJump: "バブルフロッグのジャンプ", bubbleShot: "バブルガンの射撃", bubbleArea: "バブルエリア", followBubble: "追従バブル", echoWave: "エコーウェーブ", waterPillar: "水柱", hovering: "低徊する海風の印ダメージ", nightShot: "主力スキルの射撃", tearRain: "催涙雨", bombard: "轟撃", foxfire: "狐火", parasol: "花の傘", parasolBlast: "花の傘の爆発", doomfall: "天誅", sange: "散華の小さい弾丸", frog: "バブルフロッグ", wave: "震動波", shovel: "チェーンシャベル", cage: "鉄の牢獄", main: "主力スキル", support: "支援スキル", basic: "通常攻撃", ult: "必殺技", long: "長剣", giant: "大剣", great: "大剣", starfall: "星雷", glow: "光刃", cannon: "浮遊砲", blade: "飛ぶ刃",
+  const TAGJ = { special: "特殊主力スキル・特殊通常攻撃", obs: "観測点", scan: "スキャニング", radar: "レーダーマップ", anchor: "グランドアンカー", frogJump: "バブルフロッグのジャンプ", bubbleShot: "バブルガンの射撃", bubbleArea: "バブルエリア", followBubble: "追従バブル", echoWave: "エコーウェーブ", waterPillar: "水柱", hovering: "低徊する海風の印ダメージ", nightShot: "主力スキルの射撃", tearRain: "催涙雨", bombard: "轟撃", foxfire: "狐火", parasol: "花の傘", parasolBlast: "花の傘の爆発", doomfall: "天誅", sange: "散華の小さい弾丸", frog: "バブルフロッグ", wave: "震動波", shovel: "チェーンシャベル", cage: "鉄の牢獄", main: "主力スキル", support: "支援スキル", basic: "通常攻撃", ult: "必殺技", long: "長剣", giant: "大剣", great: "大剣", starfall: "星雷", glow: "光刃", cannon: "浮遊砲", blade: "飛ぶ刃",
     jump: "叩きつけの爆発", drone: "ドローン", vigil: "警戒", s15: "通常攻撃の1〜5撃目", final: "最終撃", scale: "流閃・鱗", rush: "連撃", mirror: "鏡影", serpent: "騰蛇", penguin: "ぬいぐるみペンギン", statue: "ペンギン像", heart: "ハートアロー", sweep: "掃射", shitsuke: "ママのしつけ", iceBlade: "氷刃", iceEdge: "アイスエッジ", frostBloom: "追加の華", sweepSlash: "スイープスラッシュ", icicle: "アイシクルスラッシュ", crystal: "氷晶", dust: "一掃", purge: "粛清", purgeX: "粛清の残像", orb: "花のオーブ", sea: "花の海", petal: "花びら", seaEnd: "花の海の消滅時の追撃", arrow: "スプラッシュアロー", cascade: "カスケードルート", tail: "矢尾への追加ダメージ", pullOut: "矢尾の引き抜き", pursuit: "追い打ち", track: "トラッキングウェーブ", agile: "速達状態", minion: "従者", gust: "突風", vortex: "旋風", counter: "反撃", bomb: "ネコ神爆弾", bombLand: "爆弾の着地", bombKai: "ネコ神爆弾改", fall: "空に堕ちる焔", scar: "魔痕", flare: "インフィニティフレア", glare: "アビスグレア", curse: "覗き込む闇", markDark: "漆黒の刻印", roll: "ローリング射撃", pierce: "貫通弾", pierceX: "追加の貫通弾", split: "小型貫通弾", puni: "ぷにぷにボム", bless: "黒き祝福", eye: "魔眼の射手", normal: "通常（狂化でない）", berserk: "狂化中の通常攻撃", flower: "氷華", seed: "氷の種", triple: "三塁打", double: "二塁打", noRespite: "連続打撃の追加ダメージ", glowBurst: "光輝炸裂", thunder: "落雷", moon: "フォルモント・ネールモント", star: "星芒", shutout: "完封欲求", arc: "ジャストミート", b5: "通常攻撃5撃目",
     shot: "通常攻撃の弾", stone: "パワーストーン", beam: "レーザー", elixir: "秘薬の結晶", crystalShot: "結晶薬", rose: "ローゼンアンプル", poison: "ポイズンアンプル", wither: "遅効毒の爆発", latent: "潜伏効能", poisonHit: "招禍の薬液" };   // クルニス（華服）
   const TOJ = { selfNonEl: "自分と違う属性の味方・自分", nonEl: "自分と違う属性の味方", all: "全員", main: "主力", lux: "同じ属性の全員", luxVers: "同じ属性のバランサー", luxAB: "同じ属性のアタッカー・バランサー", sup: "支援の2人", others: "自分以外の味方" };
@@ -441,6 +442,7 @@ window.SIM = window.SIM || {};
       if (e.perLux) notes.push("同じ属性の人数ぶん");
       if (e.stk > 1) notes.push(`最大${e.stk}重${e.stk0 != null ? `・既定${e.stk0}重` : ""}`);
       { const pr = probOf(e, lv, Object.assign({}, info, { ext })); if (pr != null) notes.push(`確率${r1(pr * 100)}%の期待値で計算`); }
+      if (e.not && e.not.length) notes.push(`${e.not.map(t => TAGJ[t] || t).join("・")}は除く`);
       if (e.ht) notes.push(`${HTJ[e.ht] || e.ht}だけ`);
       if (e.cond) notes.push(CONDJ[e.cond] || e.cond);
       return `${tg}${kn} ${v < 0 ? "" : "+"}${flat ? r1(v) : r1(v * 100) + "%"}${notes.length ? "（" + notes.join("・") + "）" : ""}`;

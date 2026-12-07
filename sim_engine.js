@@ -246,6 +246,7 @@
       const man = st.man || {};
       ag.mods.forEach(mo => {
         if (mo.tags && !mo.tags.some(t => tags.indexOf(t) >= 0)) return;
+        if (mo.not && mo.not.some(t => tags.indexOf(t) >= 0)) return;   // 除くタグ（例: セイナ(原点)の心相5の長剣は光刃を除く）
         if (mo.ht && mo.ht !== type) return;
         if (mo.grp && mo.grp !== group) return;   // 技の指定（例: 通常攻撃の中の大剣だけ）
         const typeLevel = !mo.tags && !mo.grp;     // 攻撃の種類だけで決まる効果（戦闘中のステータスに入る分）

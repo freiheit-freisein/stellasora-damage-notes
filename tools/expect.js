@@ -8,7 +8,7 @@ const fs = require("fs"), vm = require("vm"), path = require("path"), https = re
 process.chdir(path.join(__dirname, ".."));
 
 const FILES = ["est.js", "data/trekkers.js", "data/trekkers_new.js", "data.js", "data_sup.js", "record_level.js", "calc.js", "data/sim_chars_auto.js", "sim_data.js",
-  "data/spec_user.js", "data/spec_draft.js", "data/core_lv.js", "data/heart_wiki.js", "sim_pots.js", "data/lr_auto.js", "data/lr_new.js", "data/skill_ct.js", "sim_lr.js",
+  "data/spec_user.js", "data/spec_draft.js", "data/core_lv.js", "data/pot_lv79.js", "data/heart_wiki.js", "sim_pots.js", "data/lr_auto.js", "data/lr_new.js", "data/skill_ct.js", "sim_lr.js",
   "sim_engine.js", "data/potential_ja.js", "sim_share.js", "data/preset_map.js", "sim_preset.js", "sim_contrib.js"];
 const ctx = { console, TextEncoder, TextDecoder, CompressionStream, DecompressionStream, Blob, Response, atob, btoa, setTimeout,
   document: { cookie: "", addEventListener() {}, querySelector() { return null; }, getElementById() { return null; } },
