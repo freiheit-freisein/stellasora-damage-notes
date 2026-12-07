@@ -14,6 +14,7 @@ for (const [ten, tk] of Object.entries(window.POT_CHECK || {})) {
   for (const [pn, c] of Object.entries(tk)) {
     if (!c || !c.fix) continue;
     for (const [i, lvs] of Object.entries(c.fix)) {
+      if (!/^\d+$/.test(i)) continue;   // 「s番号」はスキルLvごとの数字（素質のLvではない）
       const o = {};
       for (const lv of [7, 8, 9]) {
         const x = lvs[lv];
