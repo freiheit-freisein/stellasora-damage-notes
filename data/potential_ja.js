@@ -676,8 +676,8 @@ window.POTENTIAL_JA = {
 "Frenzied Support": "熱烈エール",
 "Momentum Primed": "スキルウォーマー",
 "Multi-Blow Impact": "サポートコンボ",
-"Lightning Raid": "ヒートアップ",
-"Lethal Boost": "ナックルラッシュ",
+"Lightning Raid": "ナックルラッシュ",
+"Lethal Boost": "ヒートアップ",
 "Companions' Power": "仲間の力",
 "Hero's Will": "勇者の闘志",
 "Prove of Strength": "才焔の証"
