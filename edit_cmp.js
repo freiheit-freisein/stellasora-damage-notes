@@ -44,7 +44,7 @@
       let ok = !ng.length && endsOk && midN >= needMid;
       if (ok && !row.ref) ok = lvs.every(lv => isEv(cell[lv]) || cell[lv] === "reg-ok" || (row.reg[lv] != null && gr.ends.indexOf(lv) >= 0));
       // 単位は控え・登録の書き方にそろえる（「14」と打っても、相手が「14%」なら「14%」）
-      const fmt = (x, lv) => { const t = row.ref && row.ref[lv] != null ? row.ref[lv] : row.reg[lv]; if (t != null && eq(x, t)) return String(t); return String(x).trim() + (t != null && /%/.test(String(t)) && !/%/.test(String(x)) ? "%" : ""); };
+      const fmt = (x, lv) => { const t = row.ref && row.ref[lv] != null ? row.ref[lv] : row.reg[lv]; if (t != null && eq(x, t)) return String(t); return String(x).trim().replace(/％/g, "%") + (t != null && /[%％]/.test(String(t)) && !/[%％]/.test(String(x)) ? "%" : ""); };   // %の有無・全角％は吸収する（数字の比べ方は num/eq）
       if (ok) lvs.forEach(lv => {
         const gv = get("g", lv), rv = get("r", lv);
         if (gv != null && gv !== "") vals[lv] = { v: fmt(gv, lv), by: "game" };
@@ -108,7 +108,7 @@
     const pre = x.getAttribute("data-pre"), src = pre != null && pre === v ? x.getAttribute("data-src") : null;
     const m = ref && near(v, ref, 0) ? "ref" : cur && near(v, cur, 0) ? "cur" : "manual", by = src || m;
     const t = m === "ref" ? ref : m === "cur" ? cur : (ref || cur);
-    const out = m === "manual" ? v + (/%/.test(t) && !/%/.test(v) ? "%" : "") : t;
+    const out = (m === "manual" ? v + (/[%％]/.test(t) && !/[%％]/.test(v) ? "%" : "") : t).replace(/％/g, "%");   // 全角％は半角にそろえて保存
     return { v: out, by, same: !!(cur && near(v, cur, 0)) };
   }
   document.addEventListener("click", ev => {
