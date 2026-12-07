@@ -236,7 +236,7 @@
     if (window.CMP && nums.length) {
       // 1つの画面で見られるように: 表は1つの数字に1つ。段は「現在（計算機が使う値）・控え・採用」。クリックで採用、無ければ手入力（2026-11-09 ユーザー）
       //  ・スキルLvで伸びる数字（コア素質）→ スキルLv1〜13 の列（現在＝計算機が今使う値）
-      //  ・それ以外 → 素質Lv1〜9 の列（現在＝計算機が使う英語Wikiの値。Lv7〜9 は計算機と同じ延ばし方）。Lvで変わらない数字は「値」の1列
+      //  ・それ以外 → 素質Lv1〜9 の列（現在＝計算機が使う値。Lv7〜9 は確定値、無ければ計算機と同じ延ばし方）。Lvで変わらない数字は「値」の1列
       const cl = p.type === 1 ? coreLv(S.t, p.name) : null;
       const SLV = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
       const pct = s => /%|％/.test(String(s)) ? "%" : "";
@@ -254,7 +254,10 @@
           if (k >= 0) {
             enUsed.add(k); const a = p.nums[k], reg = {};
             const cap = sp.ext === "cap" || (sp.e || []).some(e => e.n === k && e.extcap);
-            for (let lv = 1; lv <= 9; lv++) reg[lv] = r1(lv <= 6 ? a[lv - 1] : cap ? a[5] : a[5] + (a[5] - a[4]) * (lv - 6)) + u;
+            // 計算機と同じく、Lv7〜9 の確定値（data/pot_lv79.js）や効果の over があればそれを使う（以前は延長だけで、計算機の値と食い違っていた。2026-12-07）
+            const ov = Object.assign({}, ((sp.e || []).find(e => e.n === k) || {}).over, (((window.POT_LV79 || {})[S.t] || {})[p.name] || {})[k]);
+            const top = ov[6] != null ? ov[6] : a[5];
+            for (let lv = 1; lv <= 9; lv++) reg[lv] = r1(ov[lv] != null ? ov[lv] : lv <= 6 ? a[lv - 1] : cap ? top : top + (a[5] - a[4]) * (lv - 6)) + u;
             return Object.assign({}, r, { reg });
           }
         }
