@@ -185,7 +185,7 @@ window.SIM = window.SIM || {};
     if (c.hits.main[2]) c.hits.main[2].tags = (c.hits.main[2].tags || []).concat("cage");
   });
   // チーシア: 主力スキルが墨汁に当たると引火する。8秒間・1秒ごとの火属性スキルダメージで、合計は攻撃力の78%まで（スキルLvで変わらない。2026-12-08 ゲーム画面 Lv1・Lv2 で確認）
-  patchCh("chixia", c => { c.hits.main.push({ s: -1, fixed: 78, c: 1, t: "skill", name: "引火（8秒間の合計・上限）", id: "cIgnite", tags: ["main"] }); });
+  patchCh("chixia", c => { c.hits.main.push({ s: -1, fixed: 78, c: 1, t: "skill", name: "引火（8秒間の合計・上限）", id: "cIgnite", tags: ["ignite"] }); });
   // ナズナ: 素質の対象を分けるタグ（2026-11-06、素質の確認を入れるため）。主力スキル＝ぬいぐるみペンギン、支援スキル＝ペンギン像・ハートアロー・掃射（スキルの説明文）
   patchCh("nazuna", c => {
     c.hits.main.forEach(h => { if (h.n === 0) { h.name = "ぬいぐるみペンギン"; h.tags = (h.tags || []).concat("penguin"); } });
