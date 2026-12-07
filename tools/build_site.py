@@ -17,6 +17,7 @@ SKIP_EXT = ('.md', '.py')
 files = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True, encoding='utf-8').stdout.split('\n')
 ver = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 dirty = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+verAt = subprocess.run(['git', 'log', '-1', '--format=%cd', '--date=format:%Y-%m-%d %H:%M'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 if dirty:
     ver += 'm'   # コミットしていない変更がある
 shutil.rmtree(OUT, ignore_errors=True)
@@ -29,6 +30,7 @@ for f in files:
     if f.endswith('.html'):
         s = open(os.path.join(ROOT, f), encoding='utf-8').read()
         s = re.sub(r'((?:src|href)="(?!https?:|#)[^"?]+\.(?:js|css))"', r'\1?v=' + ver + '"', s)
+        s = re.sub(r'<!--BUILD_VER-->.*?<!--/BUILD_VER-->', ver + ' (' + verAt + ')', s)   # edit.html の上に出す版
         open(dst, 'w', encoding='utf-8', newline='\n').write(s)
     else:
         shutil.copyfile(os.path.join(ROOT, f), dst)

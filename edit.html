@@ -67,6 +67,8 @@
 <body>
 <header class="site-header"><div class="wrap">
   <span class="logo-ja">素質の確認</span><span class="logo-en">POTENTIAL CHECK</span>
+  <!-- 公開している版。tools/build_site.py が BUILD_VER の間をコミットの短いハッシュと日時に置き換える（手元で開いたときは「手元」） -->
+  <span class="logo-en" style="margin-left:20px;text-transform:none" title="公開している版（コミット）と、確認データ（data/pot_check.js）の版">版 <!--BUILD_VER-->手元<!--/BUILD_VER-->　確認データ <span id="ckRev">—</span></span>
   <span style="flex:1"></span>
   <a class="btn-add" href="sim.html" style="display:inline-flex;align-items:center;text-decoration:none">計算ページへ</a>
 </div></header>
@@ -103,6 +105,7 @@
 <script src="data/spec_draft.js"></script>
 <script src="data/potentials_jp.js?v=20261109h"></script>
 <script src="data/pot_check.js?v=20261207040000"></script>
+<script>document.getElementById("ckRev").textContent = window.POT_CHECK_REV || "—";</script>
 <script src="data/lr_check.js?v=20261114010000"></script>
 <script src="data/lr_auto.js"></script>
 <script src="data/lr_new.js"></script>
