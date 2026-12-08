@@ -9,7 +9,7 @@
 const fs = require("fs"), vm = require("vm"), path = require("path"), https = require("https"), crypto = require("crypto");
 const ROOT = path.join(__dirname, "..");
 process.chdir(ROOT);
-const SITE = "https://preset.stella-tool.com";
+const SITE = process.env.STELLA_SITE_URL || "https://preset.stella-tool.com";   // テストで別の場所を見るときだけ変える
 const args = process.argv.slice(2);
 const OFFLINE = args.includes("--offline");
 const EL = { aqua: "Aqua", ignis: "Ignis", ventus: "Ventus", terra: "Terra", lux: "Lux", umbra: "Umbra" };
@@ -290,13 +290,20 @@ async function checkAll() {
   const { W, S, tjFile } = loadCalc();
   let bad = 0;
   const ng = s => { bad++; console.log("✗ " + s); };
-  const site = await get("/api/trekkers");
   const T = (W.TREKKERS || []).concat((W.TREKKERS_PENDING || []));
   const NEWS = new Set((W.TREKKERS_NEW || []).map(t => t.en));
-  // 辞書
+  // 辞書（ネットなしでも確かめる）
   const base = readJson("tools/dict_baseline.json"), dict = dictState(S);
   if (!base) ng("共有コードの辞書の基準（tools/dict_baseline.json）がない");
   else if (base.sha !== dict.sha || base.n !== dict.n) ng(`共有コードの辞書が変わった（基準 ${base.n}語 → 今 ${dict.n}語）。これまでの共有コードが読めなくなる`);
+  // 素質ノートの本番を読めないとき（ネットなしなど）は △ で警告して、ここまでの確認だけで終える（両サイトで決めたこと。止めない）
+  let site;
+  try { site = await get("/api/trekkers"); }
+  catch (e) {
+    console.log("△ 素質ノートの本番APIを読めなかったので、両サイトの突き合わせはしていない: " + e.message);
+    console.log(bad ? `\n✗ が ${bad}件` : "\n✗ はなし（突き合わせは未実施）");
+    return bad;
+  }
   // 巡遊者
   const jpOf = t => t.jp || tjFile[t.en] || W.TREKKER_JA[t.en];
   const calcBy = new Map(T.map(t => [norm(jpOf(t)), t]));
