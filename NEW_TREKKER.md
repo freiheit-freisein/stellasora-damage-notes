@@ -34,12 +34,25 @@ node stellasora-calc/tools/new_trekker.js
 
 ## 1. 素質ノートに巡遊者と素質を入れる（Claude）
 
-素質ノート（stellasora-site）側の詳しい手順は、素質ノートのセッションが持っている一覧に合わせる（下の「素質ノート側の確認項目」）。
+素質ノート（stellasora-site）側。2026-12-09 に素質ノートのセッションが本番で確かめた一覧から。
 
-1. 共有コードからゲームIDを出す。
-2. `/admin` で巡遊者を登録する（ゲームID・日本語名・英語名・属性・★・実装日・アイコン）。
-3. 素質名を `stellasora-site/data/potentials/<ゲームID>-<名前>.json` に書き、`scripts/register-potentials.mjs` で本番に登録する。
-4. `/admin-potentials` で、校正コード（ユーザーの共有コード）から枠の番号を決める。
+1. **巡遊者の登録**（本番DB `trekkers`）: `/admin` で、ゲームID・日本語名・英語名・属性・★・実装日を入れる。
+   - そのIDを含むコードが投稿されると、自動で「未登録 #ID」として入るので、それを埋めればよい。
+   - 属性が空だと、属性の絞り込みに出ない（スグハで起きた）。
+   - 新キャラのIDは大きいとは限らない（カエデは121）。探すときは、全件を名前とIDの両方で探す（ツールはそうしている）。
+2. **アイコン**: `/admin` のアイコン取り込みで画像を1枚入れる（D1 の `trekker_icons`、表示は `/api/icons/:id`）。
+3. **素質名と枠**（本番DB `potentials`）:
+   - 素質名を `stellasora-site/data/potentials/<ゲームID>-<名前>.json` に書く（build1・build2 は5個ずつ・先頭2つがコア、common は6個）。
+   - `scripts/register-potentials.mjs` で本番に登録する（ADMIN_TOKEN はスクリプトの中で読み、画面に出さない）。
+   - `/admin-potentials` で校正コード（ユーザーの共有コード）を読み込み、枠を決める。主力・支援で計32行、全部 `calibrated` になればよい。
+   - 抜けると、素質が「枠1〜12」と出る。徽章の「素質レベル上昇」の候補が出ない。徽章OCRが素質を読めない。
+4. **ロスレコの一覧**: 同時に出たロスレコを `stellasora-site/public/js/records.js` の `LOSTRECORDS` に足す（名前・★・属性・アシスト効果名2つ）。
+   - 抜けると、投稿でそのロスレコが選べず、スクショ読み取りでも見つからない（カエデのとき、おかえりなさい・幸せの秘密が抜けていた）。
+
+触らなくてよいもの:
+
+- 徽章OCR（`emblem-ocr.js`）とロスレコOCR（`record-ocr.js`）は巡遊者の一覧を持たない。素質名は本番のAPI、ロスレコは `records.js` を使う。
+- サイトマップは、ビルドの件数から自動で作られる。
 
 ここまでで、`new_trekker.js` が「素質ノートにいて計算ノートにいない」と知らせるようになる。
 
@@ -84,7 +97,18 @@ node stellasora-calc/tools/new_trekker.js --add <ゲームID>
 1. `node stellasora-calc/tools/new_trekker.js <名前>` で ✗ が0になるまで直す。
    共有コードの辞書が変わっていないことも、ここで確かめる。
 2. 計算ノートを公開する。公開のとき `build_site.py` が素質ノートの本番から `data/preset_map.js` を作り直すので、素質ノートのプリセットが計算ノートで開けるようになる。
-3. 素質ノートの `data/changelog.json` と計算ノートの `data/changelog.js` に行を足し、両サイト共通の更新は Discord に**1通だけ**送る（送る前に dry-run を見せて OK をもらう）。
+3. 素質ノートは `git push`（main）で公開する。
+4. 素質ノートの `data/changelog.json` と計算ノートの `data/changelog.js` に行を足し、両サイト共通の更新は Discord に**1通だけ**送る（送る前に dry-run を見せて OK をもらう）。
+
+## 5. 共有データ（stellasora-data）に入れる（Claude、急がない）
+
+公開リポジトリ `stellasora-data` の `v1/`（巡遊者・素質・ロスレコ）にも入れる。
+
+1. 計算ノートの `tools/build_shared.py` で `data/shared/potentials.json` を作る。
+2. `stellasora-data` の `tools/import_calc.py` で `v1/` に取り込む。
+
+ツールでは △ で出る（2026-12-09 時点で、スグハ・カエデ、ロスレコ4枚がまだ）。
+`build_shared.py` を作り直すと、関係のない差分が多く出ることがある（2026-12-08）。差分を見て、新キャラの分だけ入れる。
 
 ---
 
@@ -99,12 +123,17 @@ node stellasora-calc/tools/new_trekker.js --add <ゲームID>
 | `trekker_ja.js` に日本語名がない | 素質の確認ページで英語名のまま |
 | `potential_ja.js` に素質の日本語名がない | 素質の画面で英語名のまま。プリセットが開けない |
 | 素質の日本語名が素質ノートと違う | 素質ノートのプリセットが計算ノートで開けない |
-| 素質ノートの素質が32個ない・枠の番号がない | プリセットが開けない（`preset_map.js` に入らない） |
+| 素質ノートの巡遊者の英語名・属性・★・実装日が空 | 属性の絞り込みに出ないなど |
+| 素質ノートのアイコンがない・読めない | アイコンが代わりの表示になる |
+| 素質ノートの素質が32個ない・枠が校正されていない・英語名が空 | プリセットが開けない（`preset_map.js` に入らない）。徽章の素質レベル上昇・徽章OCRが効かない |
+| 計算ノートのロスレコが素質ノートの `records.js` にない | 素質ノートで選べない・スクショで読めない |
 | 計算の定義がない・主力／支援で計算すると落ちる | 計算ページが動かない |
 | `V2_CHARS` に入っている・`SKILL_FX` に `nodict` がない・辞書が基準と違う | これまでの共有コードが読めなくなる |
 | `skill_ct.js` がない | 回転の計算が既定値になる |
 | `changelog.js` に載っていない | 使う人に知らせ忘れる |
 
-△ は「まだ」の印（心相の小さい節、素質の確定の数、ロスレコ、`preset_map.js` など）。公開を止めるものではない。
+△ は「まだ」の印（心相の小さい節、素質の確定の数、ロスレコ、`preset_map.js`、stellasora-data など）。公開を止めるものではない。
+
+素質ノート・stellasora-data のファイルは、計算ノートの隣のフォルダ（`../stellasora-site`・`../stellasora-data`）を見る。無ければその確認は飛ばす。
 
 辞書の基準は `tools/dict_baseline.json`。辞書を変えてよいとき（ほぼ無い）だけ `node stellasora-calc/tools/new_trekker.js --dict-save` で保存し直す。

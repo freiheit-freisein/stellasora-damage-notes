@@ -22,6 +22,15 @@ const get = url => new Promise((ok, ng) => {
     r.on("end", () => { try { ok(JSON.parse(b)); } catch (e) { ng(new Error(url + " を読めない")); } });
   }).on("error", ng);
 });
+// 画像などは中身を読まず、状態と種類だけ見る
+const peek = url => new Promise(ok => {
+  https.get(SITE + url, { headers: { "User-Agent": "Mozilla/5.0" } }, r => { r.resume(); ok({ status: r.statusCode, type: String(r.headers["content-type"] || "") }); }).on("error", () => ok({ status: 0, type: "" }));
+});
+// となりのリポジトリ（素質ノート・共有データ）。無ければ確認を飛ばす
+const SITE_DIR = path.join(ROOT, "..", "stellasora-site"), DATA_DIR = path.join(ROOT, "..", "stellasora-data");
+const readJson = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return null; } };
+// 素質ノートのロスレコの一覧（public/js/records.js の LOSTRECORDS の ja）
+const siteRecords = () => { try { return new Set([...fs.readFileSync(path.join(SITE_DIR, "public/js/records.js"), "utf8").matchAll(/\{\s*ja:\s*'([^']+)'/g)].map(m => norm(m[1]))); } catch (e) { return null; } };
 
 // 計算ページと同じ順で読み込む（画面とOCRは除く）
 function loadCalc() {
@@ -130,6 +139,23 @@ async function check(query) {
   else if (base.sha !== dict.sha || base.n !== dict.n) { bad++; console.log(`✗ 共有コードの辞書が変わった（基準 ${base.n}語・${base.sha} → 今 ${dict.n}語・${dict.sha}）。これまでの共有コードが読めなくなる。V2_CHARS・nodict を確かめる`); }
   else console.log(`✓ 共有コードの辞書は基準のまま（${dict.n}語・番号${dict.id}）`);
 
+  // ロスレコ（全員共通）: 計算ノートのロスレコが、素質ノートの records.js と stellasora-data にあるか
+  if (!query) {
+    const calcLR = (W.LOSTRECORDS || []).filter(r => r.name);
+    const sr = siteRecords();
+    if (sr) {
+      const miss = calcLR.filter(r => !sr.has(norm(r.name)));
+      if (miss.length) { bad++; console.log(`✗ 素質ノートの public/js/records.js にないロスレコ ${miss.length}枚: ${miss.slice(0, 8).map(r => r.name).join("、")}（名前・★・属性・アシスト効果名2つを足す。投稿・スクショ読み取りで選べない）`); }
+      else console.log(`✓ ロスレコ ${calcLR.length}枚は、素質ノートの records.js に全部ある`);
+    }
+    const dR = readJson(path.join(DATA_DIR, "v1/records.json"));
+    if (dR) {
+      const have = new Set((dR.items || []).map(x => norm(x.ja)));
+      const miss = calcLR.filter(r => !have.has(norm(r.name)));
+      console.log(miss.length ? `△ stellasora-data の v1/records.json にないロスレコ ${miss.length}枚: ${miss.slice(0, 8).map(r => r.name).join("、")}` : "✓ ロスレコは stellasora-data に全部ある");
+    }
+  }
+
   const targets = query
     ? NEW.concat(T).filter((t, i, a) => a.findIndex(x => x.en === t.en) === i).filter(t => [t.en, t.jp, W.TREKKER_JA[t.en], String(t.id)].some(x => x && norm(x) === norm(query)))
     : NEW;
@@ -175,12 +201,18 @@ async function check(query) {
     // 3. 素質ノートと突き合わせ（プリセットを開くのに要る）
     if (st) {
       line(st.registered ? "✓" : "✗", st.registered ? "素質ノートの本番に登録済み" + (st.icon_url ? "（アイコンあり）" : "（アイコンなし）") : "素質ノートの本番で未登録（/admin）");
-      if (!st.icon_url) line("✗", "素質ノートのアイコンがない（/admin）");
+      const empty = [["name_en", "英語名"], ["element", "属性"], ["rarity", "★"], ["release_date", "実装日"]].filter(([k]) => st[k] == null || st[k] === "").map(x => x[1]);
+      if (empty.length) line("✗", `素質ノートの巡遊者の ${empty.join("・")} が空（/admin。属性が空だと属性の絞り込みに出ない）`);
+      if (!st.icon_url) line("✗", "素質ノートのアイコンがない（/admin のアイコン取り込み）");
+      else { const r = await peek(st.icon_url); line(r.status === 200 && /^image\//.test(r.type) ? "✓" : "✗", r.status === 200 && /^image\//.test(r.type) ? `素質ノートのアイコンが出る（${r.type}）` : `素質ノートのアイコンが読めない（${r.status} ${r.type}）`); }
       try {
         const sp = await get("/api/potentials?ids=" + st.id);
         if (sp.length !== 32) line("✗", `素質ノートの素質が ${sp.length}個（32個のはず。data/potentials/<ID>-<名前>.json と register-potentials.mjs）`);
-        const noSlot = sp.filter(p => p.slot == null);
-        if (noSlot.length) line("✗", `素質ノートで枠の番号が無い素質 ${noSlot.length}個（/admin-potentials で校正コードから決める）`);
+        const noSlot = sp.filter(p => p.slot == null || p.slot_src !== "calibrated");
+        if (noSlot.length) line("✗", `素質ノートで枠が校正されていない素質 ${noSlot.length}個（/admin-potentials で校正コードから決める。徽章の素質レベル上昇・徽章OCRが効かない）`);
+        const noEn = sp.filter(p => !p.name_en);
+        if (noEn.length) line("✗", `素質ノートで英語名が空の素質 ${noEn.length}個`);
+        if (sp.length === 32 && !noSlot.length && !noEn.length) line("✓", "素質ノートの素質32個（英語名・枠の校正あり）");
         ["main", "support"].forEach(r => {
           const a = new Set(sp.filter(p => p.role === r).map(p => norm(p.name_ja)));
           const b = new Set(pots.filter(x => x.r === r).map(x => norm(PJ[x.p.name])));
@@ -226,6 +258,12 @@ async function check(query) {
     const motif = (W.LR_NEW || []).concat(W.LR_AUTO || []).some(r => String(r.note || "").includes(jp) || String(r.src || "").includes(jp));
     const lrNote = fs.readFileSync("data/lr_new.js", "utf8").includes(jp) || fs.readFileSync("sim_lr.js", "utf8").includes(jp);
     line(motif || lrNote ? "✓" : "△", motif || lrNote ? "同時に出たロスレコ（モチーフなど）の記録がある" : "同時に出たロスレコ（モチーフなど）が data/lr_new.js・sim_lr.js の LR_SRC に見当たらない（無ければよい）");
+    // 共有データ（stellasora-data の v1）。計算ノートの data/shared → tools/import_calc.py で作る
+    const dT = readJson(path.join(DATA_DIR, "v1/trekkers.json")), dP = readJson(path.join(DATA_DIR, "v1/potentials.json"));
+    if (dT && t0.id) {
+      const inT = (dT.items || []).some(x => x.id === t0.id), nP = (dP && dP.items || []).filter(x => x.trekker === t0.id).length;
+      line(inT && nP ? "✓" : "△", inT && nP ? `stellasora-data に入っている（素質 ${nP}個）` : `stellasora-data にまだない（巡遊者 ${inT ? "あり" : "なし"}・素質 ${nP}個。data/shared を作り直して stellasora-data の tools/import_calc.py）`);
+    }
     const cl = fs.readFileSync("data/changelog.js", "utf8");
     line(cl.includes(jp) ? "✓" : "✗", cl.includes(jp) ? "data/changelog.js に載っている" : "data/changelog.js に載っていない（公開のときに足す）");
     console.log(out.join("\n"));
