@@ -1,5 +1,7 @@
 # 新キャラの登録手順（素質ノート＋計算ノート）
 
+どのデータをどこで直すか（元はどこか）は [DATA_SOURCES.md](DATA_SOURCES.md)。
+
 新しい巡遊者が実装されたときに、2つのサイトへ抜けなく入れるための手順です。
 **人がやることは「ゲームの画面を撮って渡す」「コードを1つ渡す」「公開・通知のOKを出す」だけ**にして、残りは Claude とツールが行います。
 
@@ -96,19 +98,20 @@ node stellasora-calc/tools/new_trekker.js --add <ゲームID>
 
 1. `node stellasora-calc/tools/new_trekker.js <名前>` で ✗ が0になるまで直す。
    共有コードの辞書が変わっていないことも、ここで確かめる。
-2. 計算ノートを公開する。公開のとき `build_site.py` が素質ノートの本番から `data/preset_map.js` を作り直すので、素質ノートのプリセットが計算ノートで開けるようになる。
-3. 素質ノートは `git push`（main）で公開する。
-4. 素質ノートの `data/changelog.json` と計算ノートの `data/changelog.js` に行を足し、両サイト共通の更新は Discord に**1通だけ**送る（送る前に dry-run を見せて OK をもらう）。
+2. 新しいロスレコがあれば `node stellasora-calc/tools/export_site_records.js` で素質ノートの一覧を作り直す（素質ノートで公開する）。
+3. 計算ノートを公開する。`build_site.py` が先に両サイトの全員の突き合わせ（`new_trekker.js --all`・`export_site_records.js --check`）を実行し、✗ があれば公開を止める。公開のとき `build_site.py` が素質ノートの本番から `data/preset_map.js` を作り直すので、素質ノートのプリセットが計算ノートで開けるようになる。
+4. 素質ノートは `git push`（main）で公開する。
+5. 素質ノートの `data/changelog.json` と計算ノートの `data/changelog.js` に行を足し、両サイト共通の更新は Discord に**1通だけ**送る（送る前に dry-run を見せて OK をもらう）。
 
-## 5. 共有データ（stellasora-data）に入れる（Claude、急がない）
+## 5. 共有データ（stellasora-data）に入れる（Claude）
 
-公開リポジトリ `stellasora-data` の `v1/`（巡遊者・素質・ロスレコ）にも入れる。
+計算ノートを公開したあとに、次の1行で作り直す（コミット・push はしない。差分を出すので、見てからコミットする）。
 
-1. 計算ノートの `tools/build_shared.py` で `data/shared/potentials.json` を作る。
-2. `stellasora-data` の `tools/import_calc.py` で `v1/` に取り込む。
+```
+python stellasora-calc/tools/sync_shared_data.py
+```
 
-ツールでは △ で出る（2026-12-09 時点で、スグハ・カエデ、ロスレコ4枚がまだ）。
-`build_shared.py` を作り直すと、関係のない差分が多く出ることがある（2026-12-08）。差分を見て、新キャラの分だけ入れる。
+stellasora-data は `CHANGELOG.md` に書いてから push する（公開リポジトリなので、push の前にユーザーに確認）。
 
 ---
 
