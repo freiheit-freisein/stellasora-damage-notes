@@ -1,6 +1,7 @@
 // 日本語Wikiにまだ無いロスレコを、ゲームの画面で確かめた値で足す（data/lr_auto.js と同じ形。sim_lr.js が自動のロスレコと同じに扱う）。
 // 値が分かっているのは画面で見た段だけ。コア効果は突破I と突破VI（2段）、アシスト効果は Lv1 だけ。間の段は est.js で推定し、説明に「（推定）」と出る。
 // 条件付きの効果（標定点が付いた敵へ、〜した時 など）は、自動のロスレコと同じく既定で反映しない（off）。
+// seen = 画面で見た段。stellasora-data（tools/import_calc_records.js）が、見た段は game、ほかは interp（推定・仮）と出どころを書き分けるのに使う。
 (function () {
   const L = window.LR_AUTO = window.LR_AUTO || [];
   const add = r => { if (!L.some(x => x.name === r.name)) L.push(r); };
@@ -9,6 +10,7 @@
   // サブの初期の音符は Lv90 で 集中 Lv10・幸運 Lv4（Lv1 では 4・2）
   add({
     id: "chizu-ni-yumemite", name: "地図に夢見て", rarity: 5, element: "地", tags: "印通常攻撃スキル",
+    seen: { stats: true, sub: true, core: [1, 6], assist: [1] },   // ゲームの画面で見た段（stats・sub は Lv90 の値を見たか、core は突破、assist は Lv）。ほかは推定・仮（stellasora-data の出どころに使う）
     stats: { baseAtk: 1631, elemDmg: 0.15 }, sub: [{ note: "集中の音符", lv: 10 }, { note: "幸運の音符", lv: 4 }], coreName: "地図に夢見て",
     core: [
       { txt: ["チーム内の地属性巡遊者の印ダメージが30%増加する", "チーム内の地属性巡遊者の印ダメージが60%増加する"], skip: false, off: false,
@@ -39,6 +41,7 @@
   //   コア効果は突破I、アシスト効果は Lv1 の値だけ。ほかの段は推定（コアは1段ごとに突破Iの +20%、アシストは Lv1×Lv）
   add({
     id: "taichou-no-tsutome", name: "隊長のつとめ", rarity: 5, element: "地", tags: "通常攻撃元素スキル",
+    seen: { stats: false, sub: false, core: [1], assist: [1] },   // ゲームの画面で見た段（stats・sub は Lv90 の値を見たか、core は突破、assist は Lv）。ほかは推定・仮（stellasora-data の出どころに使う）
     stats: { baseAtk: 1533, elemDmg: 0.12 }, sub: [{ note: "地の音符", lv: 7 }, { note: "器用の音符", lv: 7 }], coreName: "隊長のつとめ",   // ステータスとサブの音符は仮（上のメモ）
     core: [
       { txt: ["地属性の支援巡遊者の通常攻撃ダメージが7.5%増加する"], skip: false, off: false,
@@ -66,6 +69,7 @@
   //   「花咲旅団」の巡遊者への効果は、計算に所属の区別がないので、火属性の巡遊者だけに入れている。炬火（主力がシールドを獲得したとき火属性のバランサーが得る）が条件の効果は、既定で反映しない。
   add({
     id: "okaerinasai", name: "おかえりなさい", rarity: 5, element: "火", tags: "攻撃スキル通常攻撃",
+    seen: { stats: false, sub: false, core: [1, 2, 3], assist: [1] },   // ゲームの画面で見た段（stats・sub は Lv90 の値を見たか、core は突破、assist は Lv）。ほかは推定・仮（stellasora-data の出どころに使う）
     stats: { baseAtk: 1533, elemDmg: 0.12 }, sub: [{ note: "火の音符", lv: 7 }, { note: "爆発の音符", lv: 7 }], coreName: "おかえりなさい",   // ステータスとサブの音符は仮（上のメモ）
     core: [
       { txt: ["主力巡遊者がシールドを獲得した時、火属性のバランサー巡遊者は炬火を獲得する。炬火：15秒間、攻撃力が6%上昇する"], skip: false, off: true,
@@ -91,6 +95,7 @@
   //   「花咲旅団」の巡遊者への効果は、計算に所属の区別がないので火属性の巡遊者だけに入れている。楓火（主力がシールドを獲得したとき火属性のバランサーが得る）・「バランサーが〜したとき」が条件の効果は、既定で反映しない。
   add({
     id: "shiawase-no-himitsu", name: "幸せの秘密", rarity: 5, element: "火", tags: "元素スキル通常攻撃",
+    seen: { stats: true, sub: true, core: [1, 6], assist: [1] },   // ゲームの画面で見た段（stats・sub は Lv90 の値を見たか、core は突破、assist は Lv）。ほかは推定・仮（stellasora-data の出どころに使う）
     stats: { baseAtk: 1631, elemDmg: 0.15 }, sub: [{ note: "火の音符", lv: 10 }, { note: "強撃の音符", lv: 4 }], coreName: "幸せの秘密",
     core: [
       { txt: ["主力巡遊者がシールドを獲得した時、火属性のバランサー巡遊者は楓火を獲得する。楓火：15秒間、火属性ダメージが30%増加する", "主力巡遊者がシールドを獲得した時、火属性のバランサー巡遊者は楓火を獲得する。楓火：15秒間、火属性ダメージが60%増加する"], skip: false, off: true,
