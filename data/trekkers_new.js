@@ -7,7 +7,7 @@
 // - 共有コードの辞書には入れない（sim_share.js の V2_CHARS にない巡遊者は、文字のまま書き出す）。辞書が変わると、それまでの共有コードが読めなくなるため。
 window.TREKKERS_NEW = [
   {
-    id: null, en: "Suguha", jp: "スグハ", role: "Versatile", element: "Terra", rarity: 5, range: null, release: "2026-11-13",
+    id: 161, en: "Suguha", jp: "スグハ", role: "Versatile", element: "Terra", rarity: 5, range: null, release: "2026-11-13",
     faction: "地理協会", cv: "三浦千幸",
     // 能力値: ゲームの巡遊者プレビュー（Lv90・2026-11-13）で HP 51179・攻撃 7484・防御 190・会心率 5%・会心ダメージ 150%。
     //   この Lv90 の値は ホタル・ナツカ・レイス と同じで、その3人は Lv1〜90 の表・信頼の表がまったく同じなので、同じ表を使う（from）。
