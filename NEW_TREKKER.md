@@ -48,7 +48,7 @@ node stellasora-calc/tools/new_trekker.js
    - `scripts/register-potentials.mjs` で本番に登録する（ADMIN_TOKEN はスクリプトの中で読み、画面に出さない）。
    - `/admin-potentials` で校正コード（ユーザーの共有コード）を読み込み、枠を決める。主力・支援で計32行、全部 `calibrated` になればよい。
    - 抜けると、素質が「枠1〜12」と出る。徽章の「素質レベル上昇」の候補が出ない。徽章OCRが素質を読めない。
-4. **ロスレコの一覧**: 同時に出たロスレコを `stellasora-site/public/js/records.js` の `LOSTRECORDS` に足す（名前・★・属性・アシスト効果名2つ）。
+4. **ロスレコの一覧**: 手では足さない。同時に出たロスレコは計算ノート（`data/lr_new.js`）に入れ、`node stellasora-calc/tools/export_site_records.js` で素質ノートの `public/js/records-data.js` を作り直す（2026-12-09 から。`records.js` はこのファイルを読む）。
    - 抜けると、投稿でそのロスレコが選べず、スクショ読み取りでも見つからない（カエデのとき、おかえりなさい・幸せの秘密が抜けていた）。
 
 触らなくてよいもの:
