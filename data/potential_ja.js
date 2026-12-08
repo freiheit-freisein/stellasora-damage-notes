@@ -1289,6 +1289,7 @@ window.POTENTIAL_JA = {
 "Big Sister's Wish": "お姉ちゃんの願い",
 "Big Sister's Composure": "お姉ちゃんの余裕",
 "Big Sister's Protection": "お姉ちゃんの加護",
+"Big Sister's Guard": "お姉ちゃんの守り",
 "Big Sister's Inspiration": "お姉ちゃんの鼓舞",
 "Burning Big Sister": "燃えるお姉ちゃん",
 "Bloom Burst: Ascent": "爆華・上昇",
