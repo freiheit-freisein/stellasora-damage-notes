@@ -1,5 +1,6 @@
 # 公開用のファイルを dist/ にまとめる（Cloudflare Pages の sim.stella-tool.com 用）。
-#   python tools/build_site.py
+#   python tools/build_site.py               … 先に tools/new_trekker.js --all と tools/export_site_records.js --check を実行し、✗ なら止める
+#   python tools/build_site.py --skip-check  … 確認を飛ばす（急ぐときだけ）
 #   npx wrangler pages deploy dist --project-name stellasora-damage-sim --branch main
 # - git で管理しているファイルだけを入れる（NOTES.md・tools・docs・Markdown は入れない）
 # - HTML から読む JS・CSS に ?v=（コミットの短いハッシュ）を付ける。stella-tool.com は Cloudflare の設定で JS・CSS が
@@ -13,6 +14,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'dist')
 SKIP_DIRS = ('tools/', 'docs/', '.claude/', 'functions/', 'migrations/')   # functions/ は wrangler がこのフォルダから直接読む
 SKIP_EXT = ('.md', '.py')
+
+import sys
+# 公開の前に、両サイトのデータのずれを確かめる（DATA_SOURCES.md）。✗ があれば止める。急ぐときだけ --skip-check
+if '--skip-check' not in sys.argv:
+    for cmd in (['node', 'tools/new_trekker.js', '--all'], ['node', 'tools/export_site_records.js', '--check']):
+        if subprocess.run(cmd, cwd=ROOT).returncode != 0:
+            sys.exit('公開を止めました: ' + ' '.join(cmd[1:]) + ' で ✗。DATA_SOURCES.md の「元」を直す（急ぐときは --skip-check）')
+else:
+    print('△ --skip-check: 両サイトのデータのずれを確かめずに作ります')
 
 files = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True, encoding='utf-8').stdout.split('\n')
 ver = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()

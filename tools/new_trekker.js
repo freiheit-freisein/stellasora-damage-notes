@@ -27,10 +27,22 @@ const peek = url => new Promise(ok => {
   https.get(SITE + url, { headers: { "User-Agent": "Mozilla/5.0" } }, r => { r.resume(); ok({ status: r.statusCode, type: String(r.headers["content-type"] || "") }); }).on("error", () => ok({ status: 0, type: "" }));
 });
 // となりのリポジトリ（素質ノート・共有データ）。無ければ確認を飛ばす
-const SITE_DIR = path.join(ROOT, "..", "stellasora-site"), DATA_DIR = path.join(ROOT, "..", "stellasora-data");
+// となりのリポジトリの場所。公開用の作業コピー（git worktree）から実行しても、元のリポジトリの隣を見る
+function sibling(name) {
+  const env = process.env["STELLA_" + name.replace(/^stellasora-/, "").toUpperCase() + "_DIR"];
+  if (env) return env;
+  const near = path.join(ROOT, "..", name);
+  if (fs.existsSync(near)) return near;
+  try {
+    const common = require("child_process").execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: ROOT, encoding: "utf8" }).trim();
+    return path.join(path.dirname(common), "..", name);
+  } catch (e) { return near; }
+}
+const SITE_DIR = sibling("stellasora-site"), DATA_DIR = sibling("stellasora-data");
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return null; } };
 // 素質ノートのロスレコの一覧（public/js/records.js の LOSTRECORDS の ja）
-const siteRecords = () => { try { return new Set([...fs.readFileSync(path.join(SITE_DIR, "public/js/records.js"), "utf8").matchAll(/\{\s*ja:\s*'([^']+)'/g)].map(m => norm(m[1]))); } catch (e) { return null; } };
+// 2026-12-09 から一覧は records-data.js（計算ノートの tools/export_site_records.js が作る）。無ければ前の records.js
+const siteRecords = () => { for (const f of ["public/js/records-data.js", "public/js/records.js"]) { try { const m = [...fs.readFileSync(path.join(SITE_DIR, f), "utf8").matchAll(/\{\s*ja:\s*'([^']+)'/g)]; if (m.length) return new Set(m.map(x => norm(x[1]))); } catch (e) { /* 次のファイル */ } } return null; };
 
 // 計算ページと同じ順で読み込む（画面とOCRは除く）
 function loadCalc() {
@@ -208,11 +220,11 @@ async function check(query) {
       try {
         const sp = await get("/api/potentials?ids=" + st.id);
         if (sp.length !== 32) line("✗", `素質ノートの素質が ${sp.length}個（32個のはず。data/potentials/<ID>-<名前>.json と register-potentials.mjs）`);
-        const noSlot = sp.filter(p => p.slot == null || p.slot_src !== "calibrated");
-        if (noSlot.length) line("✗", `素質ノートで枠が校正されていない素質 ${noSlot.length}個（/admin-potentials で校正コードから決める。徽章の素質レベル上昇・徽章OCRが効かない）`);
+        const noSlot = sp.filter(p => p.slot == null || !["calibrated", "rule"].includes(p.slot_src));
+        if (noSlot.length) line("✗", `素質ノートで枠が決まっていない素質 ${noSlot.length}個（slot が空、または slot_src が calibrated・rule 以外。/admin-potentials で校正コードから決める。徽章の素質レベル上昇・徽章OCRが効かない）`);
         const noEn = sp.filter(p => !p.name_en);
         if (noEn.length) line("✗", `素質ノートで英語名が空の素質 ${noEn.length}個`);
-        if (sp.length === 32 && !noSlot.length && !noEn.length) line("✓", "素質ノートの素質32個（英語名・枠の校正あり）");
+        if (sp.length === 32 && !noSlot.length && !noEn.length) line("✓", "素質ノートの素質32個（英語名・枠あり）");
         ["main", "support"].forEach(r => {
           const a = new Set(sp.filter(p => p.role === r).map(p => norm(p.name_ja)));
           const b = new Set(pots.filter(x => x.r === r).map(x => norm(PJ[x.p.name])));
@@ -272,8 +284,71 @@ async function check(query) {
   return bad;
 }
 
+// ---- 全員の突き合わせ（公開の前に実行する。DATA_SOURCES.md）----
+// 巡遊者のID・属性・★・実装日、素質の日本語名（主力・支援）、ロスレコの一覧、共有コードの辞書を、両サイトで比べる。✗ があれば終了コード1
+async function checkAll() {
+  const { W, S, tjFile } = loadCalc();
+  let bad = 0;
+  const ng = s => { bad++; console.log("✗ " + s); };
+  const site = await get("/api/trekkers");
+  const T = (W.TREKKERS || []).concat((W.TREKKERS_PENDING || []));
+  const NEWS = new Set((W.TREKKERS_NEW || []).map(t => t.en));
+  // 辞書
+  const base = readJson("tools/dict_baseline.json"), dict = dictState(S);
+  if (!base) ng("共有コードの辞書の基準（tools/dict_baseline.json）がない");
+  else if (base.sha !== dict.sha || base.n !== dict.n) ng(`共有コードの辞書が変わった（基準 ${base.n}語 → 今 ${dict.n}語）。これまでの共有コードが読めなくなる`);
+  // 巡遊者
+  const jpOf = t => t.jp || tjFile[t.en] || W.TREKKER_JA[t.en];
+  const calcBy = new Map(T.map(t => [norm(jpOf(t)), t]));
+  site.forEach(s => { if (!calcBy.has(norm(s.name_ja))) ng(`素質ノートにいて計算ノートにいない: ${s.id} ${s.name_ja}（node tools/new_trekker.js --add ${s.id}）`); });
+  const siteBy = new Map(site.map(s => [norm(s.name_ja), s]));
+  const pairs = [];
+  T.forEach(t => {
+    const jp = jpOf(t), s = siteBy.get(norm(jp));
+    if (!s) { ng(`計算ノートにいて素質ノートにいない: ${jp}（${t.en}）`); return; }
+    pairs.push([t, s]);
+    const where = `${jp}（${s.id}）`;
+    if (t.id != null && t.id !== s.id) ng(`${where}: ゲームIDが違う（計算ノート ${t.id}）`);
+    if (t.id == null && NEWS.has(t.en)) ng(`${where}: data/trekkers_new.js の id が null`);
+    if (t.element && EL[s.element] !== t.element) ng(`${where}: 属性が違う（素質ノート ${s.element || "空"}・計算ノート ${t.element}）`);
+    if (t.rarity && s.rarity !== t.rarity) ng(`${where}: ★が違う（素質ノート ${s.rarity}・計算ノート ${t.rarity}）`);
+    if (t.release && s.release_date !== t.release) ng(`${where}: 実装日が違う（素質ノート ${s.release_date}・計算ノート ${t.release}）`);
+    [["name_en", "英語名"], ["element", "属性"], ["rarity", "★"], ["release_date", "実装日"], ["icon_url", "アイコン"]].forEach(([k, n]) => { if (s[k] == null || s[k] === "") ng(`${where}: 素質ノートの${n}が空`); });
+    if (!tjFile[t.en]) ng(`${where}: data/trekker_ja.js に日本語名がない`);
+  });
+  // 素質の日本語名・枠
+  const PJ = W.POTENTIAL_JA || {};
+  for (let i = 0; i < pairs.length; i += 10) {
+    const part = pairs.slice(i, i + 10);
+    const rows = await get("/api/potentials?ids=" + part.map(p => p[1].id).join(","));
+    part.forEach(([t, s]) => {
+      const sp = rows.filter(p => p.trekker_id === s.id), where = `${s.name_ja}（${s.id}）`;
+      if (sp.length !== 32) ng(`${where}: 素質ノートの素質が ${sp.length}個（32個のはず）`);
+      const unc = sp.filter(p => p.slot == null || !["calibrated", "rule"].includes(p.slot_src)).length;
+      if (unc) ng(`${where}: 素質ノートで枠が決まっていない素質 ${unc}個`);
+      ["main", "support"].forEach(r => {
+        const a = new Set(sp.filter(p => p.role === r).map(p => norm(p.name_ja)));
+        const pots = ((t.potentials || {})[r] || []).flatMap(b => b.potentials);
+        const b = new Set(pots.map(p => norm((PJ[t.en] || {})[p.name] || "")));
+        const onlyS = [...a].filter(x => !b.has(x)), onlyC = [...b].filter(x => !a.has(x));
+        if (onlyS.length || onlyC.length) ng(`${where}: ${r === "main" ? "主力" : "支援"}の素質の日本語名が違う（素質ノートだけ ${onlyS.join("、") || "なし"}／計算ノートだけ ${onlyC.join("、") || "なし"}）`);
+        // 日本語名と英語名の組み合わせ（2026-12 のフユカの入れ違い）。計算ノートに同じ英語名があるときだけ比べる（新キャラは英語名が違うことがある）
+        const jaOfEn = {}; pots.forEach(p => { jaOfEn[p.name] = (PJ[t.en] || {})[p.name]; });
+        sp.filter(p => p.role === r && p.name_en && jaOfEn[p.name_en] && norm(jaOfEn[p.name_en]) !== norm(p.name_ja))
+          .forEach(p => ng(`${where}: 素質の日本語名と英語名の組み合わせが違う（素質ノート ${p.name_ja} = ${p.name_en}／計算ノート ${p.name_en} = ${jaOfEn[p.name_en]}）`));
+      });
+    });
+  }
+  // ロスレコ
+  const sr = siteRecords(), calcLR = (W.LOSTRECORDS || []).filter(r => r.name);
+  if (sr) calcLR.filter(r => !sr.has(norm(r.name))).forEach(r => ng(`ロスレコ「${r.name}」が素質ノートの一覧にない（node tools/export_site_records.js）`));
+  console.log(bad ? `\n✗ が ${bad}件。DATA_SOURCES.md の「元」を直す` : `✓ 両サイトのデータは合っている（巡遊者 ${pairs.length}人・ロスレコ ${calcLR.length}枚・辞書 ${dict.n}語）`);
+  return bad;
+}
+
 (async () => {
   try {
+    if (args.includes("--all")) { process.exitCode = (await checkAll()) ? 1 : 0; return; }
     if (args[0] === "--add") { await add(+args[1]); return; }
     if (args[0] === "--dict-save") { const { S } = loadCalc(); const d = dictState(S); fs.writeFileSync("tools/dict_baseline.json", JSON.stringify(Object.assign(d, { at: new Date().toISOString().slice(0, 10) }), null, 1) + "\n"); console.log(`✓ 辞書の基準を保存した（${d.n}語・番号${d.id}・${d.sha}）`); return; }
     const bad = await check(args.find(a => !a.startsWith("--")));
