@@ -174,6 +174,24 @@
     if (!(r.stats || {}).baseAtk) r.stats = Object.assign({}, r.stats, { baseAtk: o.baseAtk, elemDmg: o.elemDmg });
     if (o.notes && r.sub && r.sub.startNotes) r.sub.startNotes = r.sub.startNotes.map((x, i) => /〇〇/.test(x.note) ? Object.assign({}, x, { note: o.notes[i] }) : x);
   });
+  // Wikiにアシスト効果の名前が無かったロスレコに、名前（と分かっている解放条件の音符）を入れる。名前が無いと、スクショ読み取りで見つからない
+  //   2026-12-10 団らんのひととき: ゲームの画面（ネコ神の凱旋の解放条件は火・器用）。私と君の楽園・欲しかったもの: ロスレコの確認のメモ（ユーザーがゲームの画面から写した文）
+  //   効果の値はまだ入れていない（計算には入らない）。奇跡の創造は名前がまだ分からない
+  const GAME_AS = {
+    "私と君の楽園": [["ネジ巻きワルツ"], ["友情のメモリア"]],
+    "欲しかったもの": [["ネコ神の呪い"], ["烈火滅世"]],
+    "団らんのひととき": [["ネコ神の凱旋", ["火の音符", "器用の音符"]], ["漆黒の式典"]],
+  };
+  Object.keys(GAME_AS).forEach(name => {
+    const r = L.find(x => x.name === name), fx = r && S.LR_FX[r.id];
+    if (!fx) return;
+    GAME_AS[name].forEach(([nm, notes], i) => {
+      const a = fx.assists[i];
+      if (!a || a.name !== "スキル名を入力") return;
+      a.name = nm;
+      if (notes) a.notes = notes;
+    });
+  });
   // 惹かれ合う星（w45）: Wikiの取り込みで外れていた「親和力1につき」の2つを、親和力の数の入力で入れる（値はWikiの説明文のまま）
   (fx => {
     if (!fx) return;
