@@ -129,13 +129,16 @@
   const autoItem = (it, id, n, kind, rar) => {
     const len = it.txt.length, es0 = it.e || [];
     const ends = rar === 5 && es0.length && es0.every(e => e.v.length === n && e.v.slice(0, n - 1).every(x => x === e.v[0])) && es0.some(e => e.v[n - 1] !== e.v[0]);
-    const kl = !window.EST || it.skip || !es0.length || rar !== 5 ? null : ends ? [1, n] : EST.knownLv(len, n);   // ★4以下は突破ごとの伸び方を確かめていない
-    const es = es0.map(e => ({ e, v: !kl ? e.v : EST.steps(ends ? [e.v[0], e.v[n - 1]] : e.v, n, kind) }));
+    //   it.top = 値が分かっているのはいちばん上の段（突破VI・Lv5）だけ（EST.stepsTop）
+    //   it.sc = 推定の段の文は、文の中の「%」の数字を全部同じ割合で変える（「1/2/3に応じて 10%/20%/30%」のような文）
+    const kl = !window.EST || it.skip || !es0.length || rar !== 5 ? null : it.top ? [n] : ends ? [1, n] : EST.knownLv(len, n);   // ★4以下は突破ごとの伸び方を確かめていない
+    const es = es0.map(e => ({ e, v: !kl ? e.v : it.top ? EST.stepsTop(e.v[0], n, kind) : EST.steps(ends ? [e.v[0], e.v[n - 1]] : e.v, n, kind) }));
     const txt0 = lv => it.txt[Math.min(lv, len) - 1];
     const txt = !kl ? txt0 : lv => {
       if (kl.indexOf(lv) >= 0) return txt0(lv);
       let t = it.txt[0];
-      es.forEach(({ e, v }) => { const re = new RegExp("(?<![0-9.])" + pct(e.v[0]).replace(".", "[.]")); t = t.replace(re, pct(v[Math.min(lv, v.length) - 1])); });
+      if (it.sc) { const v = es[0].v, ratio = v[lv - 1] / es[0].e.v[0]; t = t.replace(/(\d+(?:\.\d+)?)%/g, (m, x) => pct(x / 100 * ratio)); }
+      else es.forEach(({ e, v }) => { const re = new RegExp("(?<![0-9.])" + pct(e.v[0]).replace(".", "[.]")); t = t.replace(re, pct(v[Math.min(lv, v.length) - 1])); });
       return t + "（推定）";
     };
     return { id, auto: true, est: !!kl, skip: it.skip, off: it.off, txt, txt0, e: es.map(({ e, v }) => Object.assign({}, e, { v: lv => v[Math.min(lv, v.length) - 1] * (e.stk || 1) })) };
@@ -191,6 +194,60 @@
       a.name = nm;
       if (notes) a.notes = notes;
     });
+  });
+  // Wikiに効果の文が無かったロスレコに、ゲームの画面で見た効果を入れる（2026-12-10）
+  //   私と君の楽園・欲しかったもの: ロスレコの確認のメモ（ユーザーがゲームの画面から写した文）。値は突破VI・アシストLv5 のもの（top）。ほかの段は推定
+  //   団らんのひととき: アシスト効果だけ（Lv5）。コア効果はメモのスキルダメージ 10% と シールド 4%/8%/12% の段が合わない（突破VI なら 20% のはず）ので、確かめるまで入れない
+  //   桜花爛漫: data.js の突破I のコア効果の文（ゲームの画面）。アシスト効果の文はまだ無い
+  //   「〜した時」「〜を保持している時」などの条件付きは、ほかのロスレコと同じく既定で反映しない（off）。重複を得る仕組みだけの文は計算に使わない（skip）
+  //   「アタッカー巡遊者」は職業がアタッカーの味方（role:アタッカー）
+  const T = (txt, e, o) => Object.assign({ txt: [txt], skip: !e, off: false, e: e || [], top: true, sc: true }, o || {});
+  const GAME_FX = {
+    "私と君の楽園": {
+      core: [
+        T("地属性のアタッカー巡遊者がスキルを発動した後、15秒間、ひらめきを獲得する。この効果は2回まで重複できる"),
+        T("地属性のアタッカー巡遊者がひらめきを1保持している時、スキルダメージを与えた敵は、10秒間、地属性のスキル被ダメージが30%増加する", [{ k: "takenSkill", to: "el", el: "地", v: [0.3] }], { off: true }),
+        T("地属性のアタッカー巡遊者がひらめきを2保持している時、自身のスキルダメージが50%増加する", [{ k: "Bs", to: "role:アタッカー", el: "地", v: [0.5] }], { off: true }),
+      ],
+      assists: [
+        [T("チーム全体の地属性ダメージが30%増加する", [{ k: "W", to: "el", el: "地", v: [0.3] }]),
+         T("ひらめきに追加効果が付与される：自身のスキル会心ダメージが14%増加する", [{ k: "critDmgSkill", to: "role:アタッカー", el: "地", v: [0.14] }], { off: true })],
+        [T("ひらめきが3回まで重複できるようになる"),
+         T("地属性のアタッカー巡遊者がひらめきを3保持している時、自身の攻撃力が40%上昇する", [{ k: "atkPct", to: "role:アタッカー", el: "地", v: [0.4] }], { off: true })],
+      ],
+    },
+    "欲しかったもの": {
+      core: [
+        T("火属性の主力巡遊者がスキル発動時、9秒間、自身のスキルダメージが50%増加する", [{ k: "Bs", to: "main", el: "火", v: [0.5] }], { off: true }),
+        T("さらに9秒間持続する、魔なる瞳を獲得する。魔なる瞳は3回まで重複できる"),
+        T("火属性の巡遊者がスキルダメージを与えた時、付与されている魔なる瞳の数1/2/3に応じて、敵に以下の効果を付与する：9秒間、火属性のスキル被ダメージが10%/20%/30%増加する（計算は3のとき）", [{ k: "takenSkill", to: "el", el: "火", v: [0.3] }], { off: true }),
+      ],
+      assists: [
+        [T("チーム全体の火属性ダメージが30%増加する", [{ k: "W", to: "el", el: "火", v: [0.3] }]),
+         T("魔なる瞳に追加効果が付与される：自身のスキル会心ダメージが14%増加する", [{ k: "critDmgSkill", to: "main", el: "火", v: [0.14] }], { off: true })],
+        [T("魔なる瞳が上限に達した時、自身の火属性ダメージが45%増加する", [{ k: "W", to: "main", el: "火", v: [0.45] }], { off: true })],
+      ],
+    },
+    "団らんのひととき": {
+      assists: [
+        [T("漆黒の加護に追加効果が付与される：自身のスキルダメージが7.5%増加する", [{ k: "Bs", to: "main", el: "火", v: [0.075] }], { off: true })],
+        [T("チーム内の火属性巡遊者の攻撃力が10%上昇する", [{ k: "atkPct", to: "el", el: "火", v: [0.1] }]),
+         T("漆黒の加護が上限に達した時、自身の必殺技ダメージが40%増加する", [{ k: "Bu", to: "main", el: "火", v: [0.4] }], { off: true })],
+      ],
+    },
+    "桜花爛漫": {
+      core: [
+        T("風属性の主力巡遊者がスキルを発動時、自身は10秒間、細雪を1獲得する（3回まで重複）", null, { top: false }),
+        T("通常攻撃ダメージを与えた時、細雪の数1/2/3に応じて敵に10秒間、風属性の通常攻撃被ダメージが6%/12%/18%増加する（計算は3のとき）", [{ k: "takenBasic", to: "el", el: "風", v: [0.18] }], { off: true, top: false }),
+        T("スキルダメージを与えた時、細雪の数に応じて敵に10秒間、風属性のスキル被ダメージが2.5%/5%/7.5%増加する（計算は3のとき）", [{ k: "takenSkill", to: "el", el: "風", v: [0.075] }], { off: true, top: false }),
+      ],
+    },
+  };
+  Object.keys(GAME_FX).forEach(name => {
+    const r = L.find(x => x.name === name), fx = r && S.LR_FX[r.id], o = GAME_FX[name];
+    if (!fx || !fx.auto) return;
+    if (o.core && !fx.core.length) fx.core = o.core.map((it, i) => autoItem(it, "c" + i, 6, "core", r.rarity));
+    (o.assists || []).forEach((items, i) => { const a = fx.assists[i]; if (a && !a.items.length) a.items = items.map((it, j) => autoItem(it, "i" + j, 5, "assist", r.rarity)); });
   });
   // 惹かれ合う星（w45）: Wikiの取り込みで外れていた「親和力1につき」の2つを、親和力の数の入力で入れる（値はWikiの説明文のまま）
   (fx => {

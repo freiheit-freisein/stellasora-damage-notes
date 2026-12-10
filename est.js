@@ -88,8 +88,11 @@ window.EST = (function () {
     if (known.length === 1) { const a = known[0]; return [...Array(n)].map((_, i) => r4(kind === "core" ? a * (1 + 0.2 * i) : a * (i + 1))); }
     return known;   // 3段以上で途中が欠けているものは、どの段か分からないので推定しない
   }
+  // いちばん上の段（突破VI・Lv5）の値だけ分かっているとき（2026-12-10 ロスレコの確認のメモ）。
+  //   コアは「突破VI = 突破I の2倍・1段ごとに突破Iの +20%」、アシストは「Lv1 の値 × Lv」とみる（下から推定するときと同じ形）
+  function stepsTop(a, n, kind) { return [...Array(n)].map((_, i) => r4(kind === "core" ? a / 2 * (1 + 0.2 * i) : a * (i + 1) / n)); }
   // 分かっている段の番号（1〜n）。推定の段かどうかの判定に使う
   const knownLv = (len, n) => len >= n ? null : len === 2 ? [1, n] : len === 1 ? [1] : null;
 
-  return { skill, skillFrom10, skillNums, skillCurves, stat, statShape, steps, knownLv };
+  return { skill, skillFrom10, skillNums, skillCurves, stat, statShape, steps, stepsTop, knownLv };
 })();
