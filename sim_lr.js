@@ -131,7 +131,8 @@
     const ends = rar === 5 && es0.length && es0.every(e => e.v.length === n && e.v.slice(0, n - 1).every(x => x === e.v[0])) && es0.some(e => e.v[n - 1] !== e.v[0]);
     //   it.top = 値が分かっているのはいちばん上の段（突破VI・Lv5）だけ（EST.stepsTop）
     //   it.sc = 推定の段の文は、文の中の「%」の数字を全部同じ割合で変える（「1/2/3に応じて 10%/20%/30%」のような文）
-    const kl = !window.EST || it.skip || !es0.length || rar !== 5 ? null : it.top ? [n] : ends ? [1, n] : EST.knownLv(len, n);   // ★4以下は突破ごとの伸び方を確かめていない
+    //   it.both = 最初と最後の段（e.v = [最初, 最後]、txt も2つ）が分かっている。間はまっすぐつなぐ
+    const kl = !window.EST || it.skip || !es0.length || rar !== 5 ? null : it.top ? [n] : it.both || ends ? [1, n] : EST.knownLv(len, n);   // ★4以下は突破ごとの伸び方を確かめていない
     const es = es0.map(e => ({ e, v: !kl ? e.v : it.top ? EST.stepsTop(e.v[0], n, kind) : EST.steps(ends ? [e.v[0], e.v[n - 1]] : e.v, n, kind) }));
     const txt0 = lv => it.txt[Math.min(lv, len) - 1];
     const txt = !kl ? txt0 : lv => {
@@ -197,11 +198,13 @@
   });
   // Wikiに効果の文が無かったロスレコに、ゲームの画面で見た効果を入れる（2026-12-10）
   //   私と君の楽園・欲しかったもの: ロスレコの確認のメモ（ユーザーがゲームの画面から写した文）。値は突破VI・アシストLv5 のもの（top）。ほかの段は推定
-  //   団らんのひととき: アシスト効果だけ（Lv5）。コア効果はメモのスキルダメージ 10% と シールド 4%/8%/12% の段が合わない（突破VI なら 20% のはず）ので、確かめるまで入れない
+  //   団らんのひととき: ゲームの画面（突破VI のコア効果、アシスト効果 Lv1、漆黒の式典の解放条件 火・爆発・強撃）とメモ（アシスト効果 Lv5）。
+  //     メモのコア効果のスキルダメージ 10% は突破I の値で、画面の突破VI は 20%
   //   桜花爛漫: data.js の突破I のコア効果の文（ゲームの画面）。アシスト効果の文はまだ無い
   //   「〜した時」「〜を保持している時」などの条件付きは、ほかのロスレコと同じく既定で反映しない（off）。重複を得る仕組みだけの文は計算に使わない（skip）
   //   「アタッカー巡遊者」は職業がアタッカーの味方（role:アタッカー）
   const T = (txt, e, o) => Object.assign({ txt: [txt], skip: !e, off: false, e: e || [], top: true, sc: true }, o || {});
+  const B = (txts, e, o) => Object.assign({ txt: txts, skip: false, off: false, e, both: true, sc: true }, o || {});   // 最初と最後の段の文と値
   const GAME_FX = {
     "私と君の楽園": {
       core: [
@@ -229,11 +232,17 @@
       ],
     },
     "団らんのひととき": {
-      assists: [
-        [T("漆黒の加護に追加効果が付与される：自身のスキルダメージが7.5%増加する", [{ k: "Bs", to: "main", el: "火", v: [0.075] }], { off: true })],
-        [T("チーム内の火属性巡遊者の攻撃力が10%上昇する", [{ k: "atkPct", to: "el", el: "火", v: [0.1] }]),
-         T("漆黒の加護が上限に達した時、自身の必殺技ダメージが40%増加する", [{ k: "Bu", to: "main", el: "火", v: [0.4] }], { off: true })],
+      core: [
+        T("火属性の主力巡遊者がスキルを発動した時、12秒間、自身のスキルダメージが20%増加する", [{ k: "Bs", to: "main", el: "火", v: [0.2] }], { off: true }),
+        T("さらに12秒間持続する、漆黒の加護を獲得する。漆黒の加護は3回まで重複できる"),
+        T("火属性の主力巡遊者がスキルダメージを与えた時、付与されている漆黒の加護の数1/2/3に応じて、20秒間、自身に最大HPの4%/8%/12%のシールドを付与する。この効果は30秒ごとに1回発動できる"),
       ],
+      assists: [
+        [B(["漆黒の加護に追加効果が付与される：自身のスキルダメージが1.5%増加する", "漆黒の加護に追加効果が付与される：自身のスキルダメージが7.5%増加する"], [{ k: "Bs", to: "main", el: "火", v: [0.015, 0.075] }], { off: true })],
+        [B(["チーム内の火属性巡遊者の攻撃力が2%上昇する", "チーム内の火属性巡遊者の攻撃力が10%上昇する"], [{ k: "atkPct", to: "el", el: "火", v: [0.02, 0.1] }]),
+         B(["漆黒の加護が上限に達した時、自身の必殺技ダメージが8%増加する", "漆黒の加護が上限に達した時、自身の必殺技ダメージが40%増加する"], [{ k: "Bu", to: "main", el: "火", v: [0.08, 0.4] }], { off: true })],
+      ],
+      notes: [null, ["火の音符", "爆発の音符", "強撃の音符"]],
     },
     "桜花爛漫": {
       core: [
@@ -248,6 +257,7 @@
     if (!fx || !fx.auto) return;
     if (o.core && !fx.core.length) fx.core = o.core.map((it, i) => autoItem(it, "c" + i, 6, "core", r.rarity));
     (o.assists || []).forEach((items, i) => { const a = fx.assists[i]; if (a && !a.items.length) a.items = items.map((it, j) => autoItem(it, "i" + j, 5, "assist", r.rarity)); });
+    (o.notes || []).forEach((ns, i) => { const a = fx.assists[i]; if (a && ns && a.notes.some(n => /〇〇/.test(n))) a.notes = ns; });   // 解放条件の音符（ゲームの画面）
   });
   // 惹かれ合う星（w45）: Wikiの取り込みで外れていた「親和力1につき」の2つを、親和力の数の入力で入れる（値はWikiの説明文のまま）
   (fx => {
