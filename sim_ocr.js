@@ -140,7 +140,8 @@
           rows.push({ k: b.c[2], q: s && s.q, t: b.c[1], label: b.c[0] + "レベル", part: d === 1, warn: !s || (d > 1 && b.score > 0.3), read: t, name: b.re || name, score: b.score });
           return;
         }
-        const b = best(name, NM);
+        // 項目名の読み違いを直してから当てる: カタカナの「カ」は漢字の「力」に、続けて2回出た文字は1つに（項目名にはカタカナのカも、同じ文字の連続もない。2026-12-10 「防御カカ」で行が抜けた）
+        const b = best(name.replace(/カ/g, "力").replace(/(.)\1+/g, "$1"), NM);
         if (!b.c || b.score > 0.5) return;   // 表の行でない文字（見出し・背景）は捨てる
         const s = snap(b.c[1], val);
         rows.push({ k: b.c[1].key, q: s && s.q, label: b.c[0], warn: !s || b.score > 0.3, read: t, name, score: b.score });
