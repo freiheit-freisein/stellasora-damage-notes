@@ -64,7 +64,8 @@
   const slOf = (en, k) => +(((SL[en] || {})[k]) || 10);
   // そのスキルのLvの倍率 ÷ Lv10の倍率（スキルの1つ目の数値で見る）
   const lvRatio = (en, k, lv) => { const t = TREKKERS.find(x => x.en === en), i = { basic: 0, main: 1, support: 2, ult: 3 }[k], n = t && t.skills && t.skills[i] && t.skills[i].nums; if (!n || !n[9]) return 1; if (n[lv - 1]) return n[lv - 1][0][0] / n[9][0][0];
-    // Lv11〜13 は計算機（sim_engine.js の skillVal）と同じく、Lv1→10 の平均の伸びで延ばす（仮。ゲームの値で確かめる）
+    // Lv11〜13 は計算機（sim_engine.js の skillVal）と同じく、確定値（skills[].hi）があればそれ、なければ Lv1→10 の平均の伸びで延ばす
+    const hi = t.skills[i].hi; if (hi && hi[0] && hi[0][lv] != null) return hi[0][lv] / n[9][0][0];
     const v10 = n[9][0][0], v1 = n[0][0][0]; return (v10 + (v10 - v1) / 9 * (lv - 10)) / v10; };
   // コア素質がどのスキルのLvで伸びるか: 入力済みの効果に lv があればそれ、なければ素質の役割（主力→主力スキル、支援→支援スキル）
   const potSkill = (en, role, pot) => { const cl = ((window.CORE_LV || {})[en] || {})[pot]; if (cl) return cl.k; const sp = (user[en] && user[en][pot]) || builtIn(en, pot) || {}; const e = (sp.e || []).find(x => x.lv); return e ? e.lv : role; };

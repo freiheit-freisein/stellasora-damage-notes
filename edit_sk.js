@@ -13,7 +13,18 @@
   const LV13 = Array.from({ length: 13 }, (_, i) => i + 1);
   const KEYS = { sk: "stellasora-sk-check-v1", tr: "stellasora-tr-check-v1" };
   const store = {};
+  // 取り込み済みのスキルの確認（data/sk_check.js）。版（SK_CHECK_REV）が変わったら、ブラウザに残っている同じ巡遊者の確認は消してファイルを使う（ロスレコの確認と同じ）
+  const SK_FILE = window.SK_CHECK || {};
+  try {
+    const rev = window.SK_CHECK_REV || "", RKEY = "stellasora-sk-check-rev";
+    if (rev && localStorage.getItem(RKEY) !== rev) {
+      const sv = JSON.parse(localStorage.getItem(KEYS.sk)) || {};
+      Object.keys(SK_FILE).forEach(en => { delete sv[en]; });
+      localStorage.setItem(KEYS.sk, JSON.stringify(sv)); localStorage.setItem(RKEY, rev);
+    }
+  } catch (e) { /* 保存なしでも動く */ }
   Object.keys(KEYS).forEach(m => { try { store[m] = JSON.parse(localStorage.getItem(KEYS[m])) || {}; } catch (e) { store[m] = {}; } });
+  store.sk = Object.assign(JSON.parse(JSON.stringify(SK_FILE)), store.sk);
   const save = m => { try { localStorage.setItem(KEYS[m], JSON.stringify(store[m])); } catch (e) { /* 無視 */ } };
   const V = { mode: "sk", t: null, el: "" };
   try { Object.assign(V, JSON.parse(localStorage.getItem("stellasora-edit-sk")) || {}); } catch (e) { /* 無視 */ }

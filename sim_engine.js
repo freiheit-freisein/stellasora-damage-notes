@@ -43,11 +43,12 @@
     return e;
   }
 
-  // 倍率（%）。Lv11以上は (Lv10−Lv1)/9 の傾きで延長
+  // 倍率（%）。Lv11以上は、確定値（data/sk_fix.js が入れる skills[].hi）があればそれ、なければ (Lv10−Lv1)/9 の傾きで延長
   function skillVal(c, s, n, lv) {
-    const arr = TK(c.en).skills[s].nums;
+    const sk = TK(c.en).skills[s], arr = sk.nums;
     lv = Math.max(1, Math.round(lv));
     if (lv <= arr.length) return arr[lv - 1][n][0];
+    if (sk.hi && sk.hi[n] && sk.hi[n][lv] != null) return sk.hi[n][lv];
     const v10 = arr[arr.length - 1][n][0], v1 = arr[0][n][0];
     return v10 + (v10 - v1) / (arr.length - 1) * (lv - arr.length);
   }
