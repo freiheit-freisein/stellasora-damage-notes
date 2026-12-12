@@ -98,7 +98,7 @@
     const id = G.team[V.tilesFor] || G.team.main;
     const o = R.team[id];
     const c = o.c, st = o.st, en = G.enemyObj;
-    const ag = o.ef.ag || {}, defX = (ag.defDown || 0) + (ag.defPen || 0);   // 防御力低下・全部の攻撃の防御貫通（特定の攻撃だけの貫通は、内訳の各ヒットに入る）
+    const ag = o.ef.ag || {}, defX = Math.min(ag.defDown || 0, E.DEF_DOWN_CAP) + (ag.defPen || 0);   // 防御力低下・全部の攻撃の防御貫通（特定の攻撃だけの貫通は、内訳の各ヒットに入る）
     const dd = E.enemyD(en, c.el, st.pen, G, defX);
     const ref = c.ref === "hp" ? st.hp : st.atk;
     const W = 1 + st.elemAdd + o.ef.W;

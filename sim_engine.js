@@ -9,6 +9,7 @@
 
   // 耐性（コミュニティの式 + 実測）。E = 耐性 − 貫通。貫通は 250 まで（ゲーム内の説明「効果の適用上限は250」）
   const PEN_CAP = 250;
+  const DEF_DOWN_CAP = 500;   // 防御力低下の上限（ゲームの「防御」の説明: 防御の上限は2000、防御の低下効果の上限は500まで。2026-12-12）。防御貫通は別
   function resMult(E) {
     if (E <= 0) return 1;
     if (E <= 250) return 1 - 0.25 * Math.pow(E / 250, 2);
@@ -278,7 +279,7 @@
       if (type === "basic") taken *= ag.takenBasic || 1;
       if (type === "ult") taken *= ag.takenUlt || 1;
       (S.DEFAULT_ENEMY_TRAITS[G.enemy] || []).forEach(tr => { if (traits[tr.id] && tr.ht.indexOf(type) >= 0) taken *= tr.x; });   // 敵の特性
-      const dd = enemyD(en, c.el, st.pen, G, (ag.defDown || 0) + (ag.defPen || 0) + dpAdd);   // 防御力低下（敵）＋防御貫通（自分の全部の攻撃）＋この攻撃だけの防御貫通
+      const dd = enemyD(en, c.el, st.pen, G, Math.min(ag.defDown || 0, DEF_DOWN_CAP) + (ag.defPen || 0) + dpAdd);   // 防御力低下（敵）＋防御貫通（自分の全部の攻撃）＋この攻撃だけの防御貫通
       const markX = type === "mark" && c.id === "noya" ? (en.markX || 1) : 1;   // セイナ(原点)の印だけの別枠。ほかの印にはかからない（グレイの地の印で実測）
       const mult = m / 100 * (1 + (mh.mult || 0)) * (1 + mAdd);
       const normal = refVal * mult * W * B * taken * dd.D * markX * (other.mult || 1);
@@ -343,6 +344,6 @@
     };
   }
 
-  S.engine = { calcTeam, battleView, outsideStats, stats, skillVal, enemyD, defMult, resMult, recordBonus, emblemSum, noteSum, lrSum, TYPE_NAME };
+  S.engine = { DEF_DOWN_CAP, calcTeam, battleView, outsideStats, stats, skillVal, enemyD, defMult, resMult, recordBonus, emblemSum, noteSum, lrSum, TYPE_NAME };
   if (typeof module !== "undefined") module.exports = S.engine;
 })(window.SIM);
