@@ -4,7 +4,7 @@
 対象は Stella Sora の「徽章一覧」の画面ですが、**白い表の中に「項目名 ＋ 値」の行が並ぶ画面** なら、ほかの画面にも同じ考え方で使えます。
 
 - 状態：本番で公開中（「テスト中」の表示つき）。2026-11-04 時点。
-- 読み取りのコード：`sim_ocr.js`（約150行。画面とは切り離してあり、`window.SIM.ocrEmblem` だけを外に出す）
+- 読み取りのコード：`sim_ocr_core.js`（2026-12-20 から。元は `stellasora-shared/src/ocr-core.js` で、素質ノートの `ocr-core.js` と同じもの。直すのは元だけ）と、計算ノートのデータを渡す `sim_ocr.js`（`window.SIM.ocrEmblem` などを外に出す）
 - 画面のコード：`sim_ui.js` の `ocrPots` `ocrBox` `runOcr` `applyOcr`、`paste` イベント、`ocr-clip:` ボタンの処理
 
 ---
