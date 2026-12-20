@@ -43,14 +43,7 @@
 
   // ---- 徽章の枠の表記 ----
   // 項目の区分（左から 区分 → 項目 → 値 の順にドロップダウンで選ぶ）
-  const EMB_CATS = [
-    ["ステータス", ["hpPct", "baseHp", "atkPct", "baseAtk", "defPct", "baseDef"]],
-    ["会心", ["critRate", "basicCritRate", "skillCritRate", "ultCritRate", "markCritRate", "critDmg"]],
-    ["ダメージ・貫通", ["resPen", "elemDmg", "basicDmg", "skillDmg", "ultDmg", "markDmg"]],
-    ["従者・派生", ["servantDmg", "servantCritRate", "derivedDmg", "derivedCritRate"]],
-    ["スキル・素質", ["lvBasic", "lvMain", "lvSupport", "lvUlt", "potMain", "potSupport", "potCommon"]],
-    ["その他", ["spMain", "spSupport"]],
-  ];
+  const EMB_CATS = EMBLEM_DATA.EMBLEM_CATS.map(([, ja, keys]) => [ja, keys.slice()]);   // 区分の元は共通部分（stellasora-shared/src/emblem-options.js）
   const catOfKey = key => { const c = EMB_CATS.find(x => x[1].indexOf(key) >= 0); return c ? c[0] : ""; };
   // 素質のレベル上昇の対象の候補（英語名の一覧）
   // 2026-11-22 ゲームの徽章一覧で、レイセンの「収穫を守る決意」「気合い農法」（主力の汎用の素質）が「主力素質」と出ていた。

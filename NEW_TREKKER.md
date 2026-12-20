@@ -48,7 +48,7 @@ node stellasora-calc/tools/new_trekker.js
    - `scripts/register-potentials.mjs` で本番に登録する（ADMIN_TOKEN はスクリプトの中で読み、画面に出さない）。
    - `/admin-potentials` で校正コード（ユーザーの共有コード）を読み込み、枠を決める。主力・支援で計32行、全部 `calibrated` になればよい。
    - 抜けると、素質が「枠1〜12」と出る。徽章の「素質レベル上昇」の候補が出ない。徽章OCRが素質を読めない。
-4. **ロスレコの一覧**: 手では足さない。同時に出たロスレコは計算ノート（`data/lr_new.js`）に入れ、`node stellasora-calc/tools/export_site_records.js` で素質ノートの `public/js/records-data.js` を作り直す（2026-12-09 から。`records.js` はこのファイルを読む）。
+4. **ロスレコの一覧**: 手では足さない。同時に出たロスレコは計算ノート（`data/lr_new.js`）に入れ、`node stellasora-calc/tools/export_site_records.js` で共通部分の `stellasora-shared/src/records-data.js` を作り直し、stellasora-shared で `node tools/sync.mjs` を実行して素質ノートの `public/js/records-data.js` に書き出す（2026-12-21 から。`records.js` はこのファイルを読む）。
    - 抜けると、投稿でそのロスレコが選べず、スクショ読み取りでも見つからない（カエデのとき、おかえりなさい・幸せの秘密が抜けていた）。
 
 触らなくてよいもの:
@@ -98,7 +98,7 @@ node stellasora-calc/tools/new_trekker.js --add <ゲームID>
 
 1. `node stellasora-calc/tools/new_trekker.js <名前>` で ✗ が0になるまで直す。
    共有コードの辞書が変わっていないことも、ここで確かめる。
-2. 新しいロスレコがあれば `node stellasora-calc/tools/export_site_records.js` で素質ノートの一覧を作り直す（素質ノートで公開する）。
+2. 新しいロスレコがあれば `node stellasora-calc/tools/export_site_records.js` のあと stellasora-shared で `node tools/sync.mjs`（素質ノートで公開する）。
 3. 計算ノートを公開する。`build_site.py` が先に両サイトの全員の突き合わせ（`new_trekker.js --all`・`export_site_records.js --check`）を実行し、✗ があれば公開を止める。公開のとき `build_site.py` が素質ノートの本番から `data/preset_map.js` を作り直すので、素質ノートのプリセットが計算ノートで開けるようになる。
 4. 素質ノートは `git push`（main）で公開する。
 5. 素質ノートの `data/changelog.json` と計算ノートの `data/changelog.js` に行を足し、両サイト共通の更新は Discord に**1通だけ**送る（送る前に dry-run を見せて OK をもらう）。

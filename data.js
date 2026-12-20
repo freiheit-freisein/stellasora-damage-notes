@@ -572,41 +572,14 @@ MEASUREMENTS.push({ label: "必殺後・フロッグ着地（+15%）", enemy: "s
 // 属性ダメージ・属性耐性貫通は巡遊者の属性（ウィローは水）で1つにまとめて扱う。
 const _T = (g, b, y, r) => ({ green: g, blue: b, gold: y, rainbow: r });
 window.EMBLEM_QUALITY = [["green", "緑"], ["blue", "青"], ["gold", "金"], ["rainbow", "虹"]];
-window.EMBLEM_OPTIONS = [
-  { key: "basicDmg", label: "通常攻撃ダメージ", type: "stat", fmt: "pct", tiers: _T(0.10, 0.125, 0.15, 0.30) },
-  { key: "skillDmg", label: "スキルダメージ", type: "stat", fmt: "pct", tiers: _T(0.07, 0.08, 0.10, 0.20) },
-  { key: "ultDmg", label: "必殺技ダメージ", type: "stat", fmt: "pct", tiers: _T(0.10, 0.13, 0.15, 0.30) },
-  { key: "elemDmg", label: "属性ダメージ（巡遊者の属性）", type: "stat", fmt: "pct", tiers: _T(0.04, 0.05, 0.06, 0.12) },
-  { key: "resPen", label: "属性耐性貫通（巡遊者の属性）", type: "stat", fmt: "flat", tiers: _T(35, 40, 53, 110) },
-  { key: "critDmg", label: "会心ダメージ", type: "stat", fmt: "pct", tiers: _T(0.08, 0.10, 0.12, null) },
-  { key: "critRate", label: "会心率（全般）", type: "stat", fmt: "pct", tiers: _T(0.05, 0.063, 0.075, 0.15) },
-  { key: "basicCritRate", label: "通常攻撃会心率", type: "stat", fmt: "pct", tiers: _T(0.05, 0.063, 0.075, null) },
-  { key: "skillCritRate", label: "スキル会心率", type: "stat", fmt: "pct", tiers: _T(0.05, 0.063, 0.075, null) },
-  { key: "ultCritRate", label: "必殺技会心率", type: "stat", fmt: "pct", tiers: _T(0.05, 0.063, 0.075, null) },
-  { key: "atkPct", label: "攻撃力", type: "stat", fmt: "pct", tiers: _T(0.04, 0.05, 0.06, 0.12) },
-  { key: "baseAtk", label: "基礎攻撃力", type: "stat", fmt: "flat", tiers: _T(70, 88, 105, null) },
-  { key: "hpPct", label: "HP", type: "stat", fmt: "pct", tiers: _T(0.04, 0.05, 0.06, 0.12) },
-  { key: "baseHp", label: "基礎HP", type: "stat", fmt: "flat", tiers: _T(680, 850, 1020, null) },
-  { key: "defPct", label: "防御力", type: "stat", fmt: "pct", tiers: _T(0.10, 0.12, 0.15, null) },
-  { key: "baseDef", label: "基礎防御力", type: "stat", fmt: "flat", tiers: _T(35, 44, 53, null) },
-  { key: "spMain", label: "主力SP獲得効率", type: "stat", fmt: "pct", tiers: _T(0.10, 0.125, 0.15, 0.30) },
-  { key: "spSupport", label: "支援SP獲得効率", type: "stat", fmt: "pct", tiers: _T(0.135, 0.17, 0.203, 0.40) },
-  { key: "markDmg", label: "印ダメージ", type: "stat", fmt: "pct", tiers: _T(0.27, 0.33, 0.40, 0.80) },
-  { key: "markCritRate", label: "印会心率", type: "stat", fmt: "pct", tiers: _T(0.05, 0.063, 0.075, null) },
-  { key: "servantDmg", label: "従者ダメージ", type: "stat", fmt: "pct", tiers: _T(0.07, 0.08, 0.10, 0.20) },
-  { key: "servantCritRate", label: "従者会心率", type: "stat", fmt: "pct", tiers: _T(0.05, 0.063, 0.075, null) },
-  { key: "derivedDmg", label: "派生物ダメージ（現状効果なし）", type: "stat", fmt: "pct", tiers: _T(0.07, 0.08, 0.10, 0.20) },
-  { key: "derivedCritRate", label: "派生物会心率（現状効果なし）", type: "stat", fmt: "pct", tiers: _T(0.05, 0.063, 0.075, null) },
-  // 円形章のみ（金・虹）。虹は +2〜3 で、ここでは +3 を使う。
-  { key: "lvBasic", label: "通常攻撃レベル上昇", type: "skillLv", fmt: "lv", only: "circle", tiers: _T(null, null, 1, 3) },
-  { key: "lvMain", label: "主力スキルレベル上昇", type: "skillLv", fmt: "lv", only: "circle", tiers: _T(null, null, 1, 3) },
-  { key: "lvSupport", label: "支援スキルレベル上昇", type: "skillLv", fmt: "lv", only: "circle", tiers: _T(null, null, 1, 3) },
-  { key: "lvUlt", label: "必殺技レベル上昇", type: "skillLv", fmt: "lv", only: "circle", tiers: _T(null, null, 1, 3) },
-  // 六星輝章のみ（金・虹）。1枠につき特定の素質1つ。
-  { key: "potMain", label: "主力素質レベル上昇（特定1つ）", type: "potLv", fmt: "lv", only: "star", tiers: _T(null, null, 1, 3) },
-  { key: "potSupport", label: "支援素質レベル上昇（特定1つ）", type: "potLv", fmt: "lv", only: "star", tiers: _T(null, null, 1, 3) },
-  { key: "potCommon", label: "汎用素質レベル上昇（特定1つ）", type: "potLv", fmt: "lv", only: "star", tiers: _T(null, null, 1, 2) },
-];
+// 項目の元は共通部分（stellasora-shared/src/emblem-options.js → sim_emblem_data.js の window.EMBLEM_DATA）。ここでは計算ノートの形に直すだけ。
+// label は日本語名（補足は（）で後ろに）。レベル上昇の tiers は金 +1・虹 +3 の形（+2 は rainbow2。値は sim_contrib.js の lvAmt で出す）
+window.EMBLEM_OPTIONS = EMBLEM_DATA.EMBLEM_OPTIONS.map(o => {
+  const r = { key: o.key, label: o.ja + (o.note ? "（" + o.note + "）" : ""), type: o.type, fmt: o.fmt };
+  if (o.only) r.only = o.only;
+  r.tiers = o.fmt === "lv" ? _T(null, null, o.tiers.gold, o.tiers.rainbow3) : Object.assign({}, o.tiers);
+  return r;
+});
 // 実機の例（ウィロー環境の3枚）。qは品質。
 window.EMBLEM_DEFAULT_CFG = [
   { name: "三角章（Lv70）", kind: "triangle", slots: [{ k: "atkPct", q: "blue" }, { k: "spMain", q: "blue" }, { k: "baseDef", q: "gold" }, { k: "defPct", q: "blue" }] },
