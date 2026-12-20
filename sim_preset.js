@@ -1,12 +1,10 @@
 // ゲームの素質プリセットコード（プリセット共有サイトの「ゲームで使えるコード」と同じ形）の読み込みと作成。
-// 形: Base64 → 27バイト。主力・支援1・支援2の巡遊者ID（各32bit）→ 1人ごとに コア1bit×4 ＋ サブ3bit×12（Lv0〜6）
+// 形は sim_preset_code.js（共通部分）を見る。ここは計算ノートの編成・素質Lvとの読み替えだけ
 // 枠の順の素質は data/preset_map.js（プリセット共有サイトのデータから作った対応表）。結び付けは日本語名（巡遊者は c.jp、素質は data/potential_ja.js）。
 // 英語名は両サイトで違うことがある（スグハなど）ので使わない。全角・半角の違い（「セイナ（原点）」と「セイナ(原点)」など）はそろえて比べる
 // ゲームの決まり（ゲーム内で確認済み）: コアは1人ちょうど2つ・サブはLv0〜6・同じ巡遊者は2枠に入らない（同じ巡遊者のコードは、ゲームでエラーになる）
 (function (S) {
-  const BYTES = 27;
   const M = () => window.PRESET_MAP || { trekkers: {}, slots: {} };
-  const read = (bytes, pos, n) => { let v = 0; for (let i = 0; i < n; i++, pos.i++) v = v * 2 + ((bytes[pos.i >> 3] >> (7 - (pos.i & 7))) & 1); return v; };
   const SLOTS = ["main", "s1", "s2"];
   const nz = t => String(t || "").normalize("NFKC").replace(/\s+/g, "");
   const chOfJa = ja => S.CH.find(c => nz(c.jp) === nz(ja));
@@ -19,31 +17,23 @@
     return { core: r.core.map(f), sub: r.sub.map(f) };
   };
 
+  // コードの読み書きは共通部分（sim_preset_code.js = stellasora-shared/src/preset-code.js の書き出し。素質ノートの preset.js と同じもの）
+  const PC = () => window.PRESET_CODE;
+  const MSG = {
+    empty: "プリセットコードが空です",
+    invalid_chars: "プリセットコードの形式が正しくありません",
+    invalid_base64: "プリセットコードの形式が正しくありません",
+    invalid_length: "プリセットコードの長さが正しくありません",
+    invalid_trekker: "巡遊者のIDが正しくないコードです",
+    duplicate_trekker: "同じ巡遊者が2回入っているコードです",
+    invalid_level: "素質のLvが正しくないコードです",
+    too_many_cores: "コア素質が3つ以上あるコードです",
+  };
   function decode(input) {
-    const code = String(input || "").replace(/\s+/g, "");
-    if (!code) throw new Error("プリセットコードが空です");
-    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(code)) throw new Error("プリセットコードの形式が正しくありません");
-    let bin;
-    try { bin = atob(code); } catch (e) { throw new Error("プリセットコードの形式が正しくありません"); }
-    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-    if (bytes.length !== BYTES) throw new Error("プリセットコードの長さが正しくありません");
-    const pos = { i: 0 };
-    const ids = [read(bytes, pos, 32), read(bytes, pos, 32), read(bytes, pos, 32)];
-    const members = ids.map(id => ({ id, core: [0, 1, 2, 3].map(() => read(bytes, pos, 1)), sub: Array.from({ length: 12 }, () => read(bytes, pos, 3)) }));
-    if (new Set(ids).size !== 3) throw new Error("同じ巡遊者が2回入っているコードです");
-    members.forEach(m => {
-      if (m.sub.some(lv => lv > 6)) throw new Error("素質のLvが正しくないコードです");
-      if (m.core.reduce((a, b) => a + b, 0) > 2) throw new Error("コア素質が3つ以上あるコードです");
-    });
-    return members;
+    try { return PC().decodePreset(input).members; }
+    catch (e) { if (e instanceof PC().PresetCodeError) throw new Error(MSG[e.message] || "プリセットコードを読めませんでした（" + e.message + "）"); throw e; }
   }
-  function encode(members) {
-    const bytes = new Uint8Array(BYTES), pos = { i: 0 };
-    const w = (n, v) => { for (let i = n - 1; i >= 0; i--, pos.i++) if (Math.floor(v / 2 ** i) % 2) bytes[pos.i >> 3] |= 1 << (7 - (pos.i & 7)); };
-    members.forEach(m => w(32, m.id));
-    members.forEach(m => { m.core.forEach(b => w(1, b)); m.sub.forEach(lv => w(3, lv)); });
-    return btoa(String.fromCharCode(...bytes));
-  }
+  const encode = members => PC().encodePreset(members);
 
   // ---- 徽章の受け渡し（素質ノート ⇄ 計算ノート。2026-11-20）----
   // URL の # のうしろの e=。[主力, 支援1, 支援2] の JSON を UTF-8 の base64url（+→-、/→_、末尾の = なし）にしたもの。

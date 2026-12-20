@@ -1,0 +1,143 @@
+// 自動生成（stellasora-shared/tools/sync.mjs）。元は stellasora-shared/src/preset-code.js。ここは直さない（window.PRESET_CODE に載せる）
+(function () {
+// ステラソラ 素質プリセットコードの読み書き（素質ノートのブラウザ・Pages Functions と、計算ノートで使う）
+//
+// 仕様（https://qiita.com/nabemax/items/3c71a53d43628f48e8d0）:
+//   Base64 → 27 バイト (216 bit)、ビッグエンディアン
+//   bit   0- 95 : 主力・支援1・支援2 の巡遊者ID（各 32bit）
+//   bit  96-215 : 巡遊者ごとに 40bit = メイン素質 1bit×4 + サブ素質 3bit×12（Lv 0〜6）
+// サブ素質のビット位置はゲーム内の表示順と一致しない（巡遊者ごとの対応表は未解明）。
+
+const CODE_BYTES = 27;
+const CORE_COUNT = 4;
+const SUB_COUNT = 12;
+const MAX_SUB_LEVEL = 6;
+const MAX_CORE_PER_MEMBER = 2; // コア素質は4つのうち2つまで（ゲーム内で確認済み）
+
+class PresetCodeError extends Error {}
+
+function normalizeCode(input) {
+  return String(input ?? '').replace(/\s+/g, '');
+}
+
+function base64ToBytes(code) {
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(code)) throw new PresetCodeError('invalid_chars');
+  let bin;
+  try {
+    bin = atob(code);
+  } catch {
+    throw new PresetCodeError('invalid_base64');
+  }
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+
+function bytesToBase64(bytes) {
+  return btoa(String.fromCharCode(...bytes));
+}
+
+class BitReader {
+  constructor(bytes) {
+    this.bytes = bytes;
+    this.pos = 0;
+  }
+  read(n) {
+    let v = 0;
+    for (let i = 0; i < n; i++, this.pos++) {
+      const bit = (this.bytes[this.pos >> 3] >> (7 - (this.pos & 7))) & 1;
+      v = v * 2 + bit;
+    }
+    return v;
+  }
+}
+
+class BitWriter {
+  constructor(size) {
+    this.bytes = new Uint8Array(size);
+    this.pos = 0;
+  }
+  write(n, value) {
+    for (let i = n - 1; i >= 0; i--, this.pos++) {
+      if (Math.floor(value / 2 ** i) % 2) this.bytes[this.pos >> 3] |= 1 << (7 - (this.pos & 7));
+    }
+  }
+}
+
+/**
+ * @returns {{ code: string, members: { id: number, core: number[], sub: number[] }[],
+ *             totalLevel: number, coreCount: number }}
+ */
+function decodePreset(input) {
+  const code = normalizeCode(input);
+  if (!code) throw new PresetCodeError('empty');
+  const bytes = base64ToBytes(code);
+  if (bytes.length !== CODE_BYTES) throw new PresetCodeError('invalid_length');
+
+  const r = new BitReader(bytes);
+  const ids = [r.read(32), r.read(32), r.read(32)];
+  const members = ids.map((id) => {
+    const core = Array.from({ length: CORE_COUNT }, () => r.read(1));
+    const sub = Array.from({ length: SUB_COUNT }, () => r.read(3));
+    return { id, core, sub };
+  });
+
+  for (const m of members) {
+    if (m.id <= 0) throw new PresetCodeError('invalid_trekker');
+    if (m.sub.some((lv) => lv > MAX_SUB_LEVEL)) throw new PresetCodeError('invalid_level');
+    // ゲームはコアが3つ以上のコードを読み込まない（「このプリセットコードは使用できません」）
+    if (m.core.reduce((a, b) => a + b, 0) > MAX_CORE_PER_MEMBER) throw new PresetCodeError('too_many_cores');
+  }
+  if (new Set(ids).size !== ids.length) throw new PresetCodeError('duplicate_trekker');
+
+  return {
+    code,
+    members,
+    totalLevel: members.reduce((a, m) => a + m.sub.reduce((x, y) => x + y, 0), 0),
+    coreCount: members.reduce((a, m) => a + m.core.reduce((x, y) => x + y, 0), 0),
+  };
+}
+
+// ゲーム側の決まり（ユーザー確認済み）
+//   ・コア素質は4つのうち2つまで。育成を最後まで終えると全員ちょうど2つ（3人で計6個）になる
+//   ・サブ素質の Lv は 0〜6
+//   ・同じ巡遊者は2枠に入らない
+
+/**
+ * プリセット作成画面で作ったメンバー3人を検証して、ゲームで読み込めるコードにする。
+ * コアは1人ちょうど2つを求める（星ノ塔を途中でやめた場合の「2つ未満」は作成機能では扱わない）
+ * @param {{ id: number, core: number[], sub: number[] }[]} members
+ * @returns {string} コード
+ */
+function createPresetCode(members) {
+  if (!Array.isArray(members) || members.length !== 3) throw new PresetCodeError('invalid_members');
+  const ids = members.map((m) => m?.id);
+  if (ids.some((id) => !Number.isInteger(id) || id <= 0 || id > 0xffffffff)) throw new PresetCodeError('invalid_trekker');
+  if (new Set(ids).size !== 3) throw new PresetCodeError('duplicate_trekker');
+  for (const m of members) {
+    if (!Array.isArray(m.core) || m.core.length !== CORE_COUNT || m.core.some((b) => b !== 0 && b !== 1)) throw new PresetCodeError('invalid_core');
+    if (m.core.reduce((a, b) => a + b, 0) !== MAX_CORE_PER_MEMBER) throw new PresetCodeError('core_count');
+    if (!Array.isArray(m.sub) || m.sub.length !== SUB_COUNT || m.sub.some((lv) => !Number.isInteger(lv) || lv < 0 || lv > MAX_SUB_LEVEL)) {
+      throw new PresetCodeError('invalid_level');
+    }
+  }
+  const code = encodePreset(members);
+  // 念のため読み戻して、選んだ内容と同じになることを確かめる
+  const back = decodePreset(code);
+  members.forEach((m, i) => {
+    const b = back.members[i];
+    if (b.id !== m.id || b.core.join() !== m.core.join() || b.sub.join() !== m.sub.join()) throw new PresetCodeError('roundtrip');
+  });
+  return code;
+}
+
+/** テスト・プレビュー用のエンコーダ（decodePreset の逆変換。検証はしない） */
+function encodePreset(members) {
+  const w = new BitWriter(CODE_BYTES);
+  for (const m of members) w.write(32, m.id);
+  for (const m of members) {
+    m.core.forEach((b) => w.write(1, b));
+    m.sub.forEach((lv) => w.write(3, lv));
+  }
+  return bytesToBase64(w.bytes);
+}
+window.PRESET_CODE = { CODE_BYTES, CORE_COUNT, SUB_COUNT, MAX_SUB_LEVEL, MAX_CORE_PER_MEMBER, PresetCodeError, normalizeCode, decodePreset, createPresetCode, encodePreset };
+})();

@@ -1,6 +1,7 @@
+// 自動生成（stellasora-shared/tools/sync.mjs）。元は stellasora-shared/src/theme.js。ここは直さない
 /*
   巡遊者ノート 共通：表示の色（ライト・ダーク）の切り替え。最初はライト
-  トップ・計算ノート・素質ノートで同じファイルを使う（変えるときは3つともそろえる）。
+  トップ・計算ノート・素質ノートで同じファイルを使う。元は stellasora-shared/src/theme.js（ここだけ直して tools/sync.mjs で書き出す）。
 
   使い方:
   - <head> の中、CSS より前に <script src="theme.js"></script> を置く（読み込み前に色を決めて、白く光るのを防ぐ）。

@@ -1,5 +1,5 @@
 # 公開用のファイルを dist/ にまとめる（Cloudflare Pages の sim.stella-tool.com 用）。
-#   python tools/build_site.py               … 先に tools/new_trekker.js --all と tools/export_site_records.js --check を実行し、✗ なら止める
+#   python tools/build_site.py               … 先に tools/new_trekker.js --all・tools/export_site_records.js --check・stellasora-shared の sync.mjs --check を実行し、✗ なら止める
 #   python tools/build_site.py --skip-check  … 確認を飛ばす（急ぐときだけ）
 #   npx wrangler pages deploy dist --project-name stellasora-damage-sim --branch main
 # - git で管理しているファイルだけを入れる（NOTES.md・tools・docs・Markdown は入れない）
@@ -21,6 +21,14 @@ if '--skip-check' not in sys.argv:
     for cmd in (['node', 'tools/new_trekker.js', '--all'], ['node', 'tools/export_site_records.js', '--check']):
         if subprocess.run(cmd, cwd=ROOT).returncode != 0:
             sys.exit('公開を止めました: ' + ' '.join(cmd[1:]) + ' で ✗。DATA_SOURCES.md の「元」を直す（急ぐときは --skip-check）')
+    # 共通部分（theme.js・sim_preset_code.js）が stellasora-shared の元と同じか（docs/shared-code/README.md）。
+    # 公開用の作業ツリー（git worktree）からでも見つかるように、元のリポジトリの隣を探す
+    common = subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    shared = os.environ.get('STELLA_SHARED_DIR') or os.path.join(os.path.dirname(os.path.dirname(common)), 'stellasora-shared')
+    if not os.path.isfile(os.path.join(shared, 'tools', 'sync.mjs')):
+        sys.exit('公開を止めました: stellasora-shared が見つからない（' + shared + '。STELLA_SHARED_DIR で場所を渡せる）')
+    if subprocess.run(['node', os.path.join(shared, 'tools', 'sync.mjs'), '--check', '--only=calc', '--calc=' + ROOT]).returncode != 0:
+        sys.exit('公開を止めました: 共通部分が stellasora-shared の元と違う（コピー先は直さず、stellasora-shared で node tools/sync.mjs）')
 else:
     print('△ --skip-check: 両サイトのデータのずれを確かめずに作ります')
 
