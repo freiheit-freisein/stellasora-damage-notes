@@ -5,6 +5,8 @@
 新しい巡遊者が実装されたときに、2つのサイトへ抜けなく入れるための手順です。
 **人がやることは「ゲームの画面を撮って渡す」「コードを1つ渡す」「公開・通知のOKを出す」だけ**にして、残りは Claude とツールが行います。
 
+印を付けながら進めるときは [NEW_TREKKER_CHECKLIST.md](NEW_TREKKER_CHECKLIST.md) を新キャラのフォルダに写して使う。
+
 確認は、いつでも次の1行でできます（抜けている所に ✗ が付きます）。
 
 ```
@@ -29,7 +31,7 @@ node stellasora-calc/tools/new_trekker.js
 1. 巡遊者プレビューの能力値（Lv90 の HP・攻撃・防御・会心）
 2. スキル画面: 4つのスキル（通常・主力・支援・必殺技）の Lv1 と Lv2（「↑」の値）、できればスキルプレビューの Lv10。CT と必殺技のSP
 3. 素質: 主力・支援の全部（Lv1 と Lv6 の値。プレビューで見える範囲）
-4. 心相: 大きい節5つの文と、小さい節（1つ目の節の 1凸 の画面）
+4. 心相: 5つの心相の文と、ステータスボーナス（1凸 の画面。カエデは会心ダメージ +6%）
 5. 同時に出たロスレコ（モチーフなど）の Lv1・突破I の画面
 
 ---
@@ -81,8 +83,8 @@ node stellasora-calc/tools/new_trekker.js --add <ゲームID>
 | `data/trekkers_new.js` の `skills` | 4つの `{ ja, name, text, hits: [{ v1, v2, v10 }] }` | Lv1・Lv2 から伸び方の型が決まる（est.js） |
 | `data/trekkers_new.js` の素質の `text`・`nums` | 素質の文と Lv1・Lv6 の値 | |
 | `data/skill_ct.js` | CT と必殺技のSP | |
-| `data/heart_wiki.js` | 心相の大きい節5つ（キーは英語名） | |
-| `sim_data.js` | 計算の定義（ヒット・`talentBonus`） | 心相の小さい節のダメージ系は `talentBonus` |
+| `data/heart_wiki.js` | 心相5つ（キーは英語名） | |
+| `sim_data.js` | 計算の定義（ヒット・`talentBonus`） | 心相のステータスボーナスのダメージ系は `talentBonus` |
 | `sim_lr.js` の `SKILL_FX` | スキルの自己バフ | **必ず `nodict: true`**（辞書が変わるため） |
 | `data/spec_user.js` | 素質の効果（確定したものは `done: true`） | 下書きは `data/spec_draft.js` |
 | `data/lr_new.js`・`sim_lr.js` の `LR_SRC` | 同時に出たロスレコ | |
@@ -135,7 +137,7 @@ stellasora-data は `CHANGELOG.md` に書いてから push する（公開リポ
 | `skill_ct.js` がない | 回転の計算が既定値になる |
 | `changelog.js` に載っていない | 使う人に知らせ忘れる |
 
-△ は「まだ」の印（心相の小さい節、素質の確定の数、ロスレコ、`preset_map.js`、stellasora-data など）。公開を止めるものではない。
+△ は「まだ」の印（心相のステータスボーナス、素質の確定の数、ロスレコ、`preset_map.js`、stellasora-data など）。公開を止めるものではない。
 
 素質ノート・stellasora-data のファイルは、計算ノートの隣のフォルダ（`../stellasora-site`・`../stellasora-data`）を見る。無ければその確認は飛ばす。
 

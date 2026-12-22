@@ -12,10 +12,13 @@
 // 先頭 27 バイトは前と同じ（ロスレコを入れる前と後のコードで確認）。足された部分（stellasora-calc/docs/preset-code-migration/FORMAT.md）:
 //   1 バイト（意味は不明。どのサンプルも 0xb7） + ロスレコのゲーム内ID 32bit×6（メイン1〜3・サブ1〜3） + 1 バイト（意味は不明。どのサンプルも 0x00）
 //   並びはゲームの画面のメイン1〜3・サブ1〜3 の順、空の枠は 0（実機のコードで確認済み）。ロスレコの突破段階は入っていないと見ている。
+// 記録コード（2026-12-22 から「記録詳細」でコピーできる）は、さらに音符が付く: 53 バイト目が 0 でない音符の数で、そのあとに 5 バイト（音符のID 32bit＋数 1 バイト）がその数だけ続く。
+//   長さ 53 + 5×その数 を受け、音符は extra（{ id, value }）に返す（2つの記録コードで確認。stellasora-calc/docs/preset-code-migration/FORMAT.md）。
 
 const CODE_BYTES = 27;
 const CODE_BYTES_WITH_RECORDS = 53;
 const RECORD_SLOTS = 6;
+const EXTRA_BYTES = 5; // 53 バイト目のあとに続く組 1 つの長さ
 const CORE_COUNT = 4;
 const SUB_COUNT = 12;
 const MAX_SUB_LEVEL = 6;
@@ -70,14 +73,16 @@ class BitWriter {
 }
 
 /**
- * @returns {{ code: string, base: string, records: null | { main: number[], sub: number[], head: number, tail: number },
+ * @returns {{ code: string, base: string, records: null | { main: number[], sub: number[], head: number, tail: number, extra: { id: number, value: number }[] },
  *             members: { id: number, core: number[], sub: number[] }[], totalLevel: number, coreCount: number }}
  */
 function decodePreset(input) {
   const code = normalizeCode(input);
   if (!code) throw new PresetCodeError('empty');
   const bytes = base64ToBytes(code);
-  if (bytes.length !== CODE_BYTES && bytes.length !== CODE_BYTES_WITH_RECORDS) throw new PresetCodeError('invalid_length');
+  const okLength = bytes.length === CODE_BYTES ||
+    (bytes.length >= CODE_BYTES_WITH_RECORDS && bytes.length === CODE_BYTES_WITH_RECORDS + EXTRA_BYTES * bytes[CODE_BYTES_WITH_RECORDS - 1]);
+  if (!okLength) throw new PresetCodeError('invalid_length');
 
   const r = new BitReader(bytes);
   const ids = [r.read(32), r.read(32), r.read(32)];
@@ -95,13 +100,15 @@ function decodePreset(input) {
   }
   if (new Set(ids).size !== ids.length) throw new PresetCodeError('duplicate_trekker');
 
-  // ロスレコ（53 バイトのときだけ）。前後の 1 バイトは意味が分からないので、そのまま返す
+  // ロスレコ（53 バイト以上のとき）。前の 1 バイトは意味が分からないので、そのまま返す。tail は続く組の数（83 バイトのコードで 6）
   let records = null;
-  if (bytes.length === CODE_BYTES_WITH_RECORDS) {
+  if (bytes.length >= CODE_BYTES_WITH_RECORDS) {
     const rr = new BitReader(bytes.subarray(CODE_BYTES));
     const head = rr.read(8);
     const lr = Array.from({ length: RECORD_SLOTS }, () => rr.read(32));
-    records = { main: lr.slice(0, 3), sub: lr.slice(3), head, tail: rr.read(8) };
+    const tail = rr.read(8);
+    const extra = Array.from({ length: tail }, () => ({ id: rr.read(32), value: rr.read(8) }));
+    records = { main: lr.slice(0, 3), sub: lr.slice(3), head, tail, extra };
   }
 
   return {
@@ -165,7 +172,7 @@ const RECORD_TAIL = 0x00;
 /**
  * ロスレコを除いたコード（27 バイト）に、ロスレコのゲーム内ID 6つ（メイン1〜3・サブ1〜3、空きは 0）を足して 53 バイトのコードにする。
  * 6つとも 0 なら、27 バイトのまま返す。前後の 1 バイトはゲームが作ったコードと同じ値にする。
- * @param {string} code 27 バイトでも 53 バイトでもよい（53 バイトなら今のロスレコは捨てて入れ替える）
+ * @param {string} code 27・53・83 バイトのどれでもよい（ロスレコと、そのあとの組は捨てて入れ替える）
  * @param {number[]} ids 6 つ
  */
 function withRecords(code, ids) {
@@ -182,5 +189,5 @@ function withRecords(code, ids) {
   w.write(8, RECORD_TAIL);
   return bytesToBase64(w.bytes);
 }
-window.PRESET_CODE = { CODE_BYTES, CODE_BYTES_WITH_RECORDS, RECORD_SLOTS, CORE_COUNT, SUB_COUNT, MAX_SUB_LEVEL, MAX_CORE_PER_MEMBER, PresetCodeError, normalizeCode, decodePreset, createPresetCode, encodePreset, RECORD_HEAD, RECORD_TAIL, withRecords };
+window.PRESET_CODE = { CODE_BYTES, CODE_BYTES_WITH_RECORDS, RECORD_SLOTS, EXTRA_BYTES, CORE_COUNT, SUB_COUNT, MAX_SUB_LEVEL, MAX_CORE_PER_MEMBER, PresetCodeError, normalizeCode, decodePreset, createPresetCode, encodePreset, RECORD_HEAD, RECORD_TAIL, withRecords };
 })();
