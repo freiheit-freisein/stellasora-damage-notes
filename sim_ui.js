@@ -1725,8 +1725,9 @@
       let emb = "";
       if (e) { try { S.embApply(g, e); emb = "・徽章"; } catch (er) { emb = "（徽章は読めませんでした）"; } }
       G = merge(defState(), g);
-      DM[key] = { t: "読み込みました（" + names.join("・") + "）。編成と素質Lv" + (emb === "・徽章" ? "と徽章" : "") + "だけが変わります" + (emb && emb !== "・徽章" ? emb : "") };
-      shareMsg = "プリセットコード（" + names.join("・") + "）" + (emb === "・徽章" ? "と徽章" : "") + "を読み込みました" + (emb && emb !== "・徽章" ? emb : ""); V.panel = "overview"; renderAll();
+      const lrm = S.presetRecordsMsg(names);
+      DM[key] = { t: "読み込みました（" + names.join("・") + "）。編成と素質Lv" + (emb === "・徽章" ? "と徽章" : "") + (lrm ? "とロスレコ" : "") + "だけが変わります" + (emb && emb !== "・徽章" ? emb : "") + (lrm ? "。" + lrm : "") };
+      shareMsg = "プリセットコード（" + names.join("・") + "）" + (emb === "・徽章" ? "と徽章" : "") + "を読み込みました" + (emb && emb !== "・徽章" ? emb : "") + (lrm ? "。" + lrm : ""); V.panel = "overview"; renderAll();
     }
     catch (e) { say(key, e.message || "読み込めませんでした", true); }
   };
@@ -1843,7 +1844,8 @@
         const g = clone(G); const names = S.presetApply(g, code);
         let emb = "";
         if (hp.e) { try { S.embApply(g, hp.e); emb = "と徽章"; } catch (er) { emb = "（徽章は読めませんでした）"; } }
-        G = merge(defState(), g); shareMsg = "URLのプリセット（" + names.join("・") + "）" + (emb === "と徽章" ? emb + "を読み込みました" : "を読み込みました" + emb); V.panel = "overview";
+        const lrm = S.presetRecordsMsg(names);
+        G = merge(defState(), g); shareMsg = "URLのプリセット（" + names.join("・") + "）" + (emb === "と徽章" ? emb + "を読み込みました" : "を読み込みました" + emb) + (lrm ? "。" + lrm : ""); V.panel = "overview";
       } catch (e) { shareMsg = e.message; }
       renderAll();
     } else S.shareDecode(code, defState()).then(g => { G = g; shareMsg = "URLのビルドを読み込みました"; V.panel = "overview"; renderAll(); }).catch(e => { shareMsg = e.message || "URLのビルドを読み込めませんでした"; renderAll(); });

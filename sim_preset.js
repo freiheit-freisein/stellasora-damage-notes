@@ -30,7 +30,7 @@
     too_many_cores: "コア素質が3つ以上あるコードです",
   };
   function decode(input) {
-    try { return PC().decodePreset(input).members; }
+    try { return PC().decodePreset(input); }
     catch (e) { if (e instanceof PC().PresetCodeError) throw new Error(MSG[e.message] || "プリセットコードを読めませんでした（" + e.message + "）"); throw e; }
   }
   const encode = members => PC().encodePreset(members);
@@ -107,8 +107,11 @@
   };
 
   // コード → 編成と素質Lv（G を書き換える）。戻り値は読み込んだ巡遊者の名前
+  // ロスレコの入ったコード（53バイト。2026-12-22 の更新から）は、メイン・サブのロスレコも入れる（突破はコードに無いので変えない）。
+  // ゲーム内ID → 名前は sim_record_ids.js（共通部分 stellasora-shared/src/record-ids.js の書き出し）。名前で計算ノートのロスレコを探す。
+  // 戻り値の配列の .records に { n: 入れた枚数, miss: [この計算ページに無いロスレコのID・名前] }（ロスレコの無いコードは null）
   S.presetApply = function (G, input) {
-    const members = decode(input);
+    const dec = decode(input), members = dec.members;
     const names = [];
     members.forEach((m, i) => {
       const ja = M().trekkers[String(m.id)];
@@ -125,7 +128,27 @@
       map.sub.forEach((name, k) => { if (name) cs.pots2[S.potKey(name)] = m.sub[k]; });
       names.push(c.jp);
     });
+    names.records = null;
+    if (dec.records) {
+      const nameOf = (window.RECORD_IDS && window.RECORD_IDS.recordNameOf) || (() => null);
+      const miss = [];
+      const pick = gid => {
+        if (!gid) return "";
+        const ja = nameOf(gid), r = ja && (window.LOSTRECORDS || []).find(x => nz(x.name) === nz(ja));
+        if (!r) { miss.push(ja || "ID " + gid); return ""; }
+        return r.id;
+      };
+      G.lrMain = dec.records.main.map(pick);
+      G.lrSub = dec.records.sub.map(pick);
+      names.records = { n: G.lrMain.concat(G.lrSub).filter(Boolean).length, miss };
+    }
     return names;
+  };
+  // 読み込んだロスレコの一言（ロスレコの無いコードは ""）
+  S.presetRecordsMsg = names => {
+    const r = names && names.records;
+    if (!r) return "";
+    return "ロスレコ " + r.n + "枚" + (r.miss.length ? "（この計算ページに無いロスレコ: " + r.miss.join("・") + "）" : "");
   };
   // 今の編成と素質Lv → コード。ゲームで読めないものは作らない（日本語のメッセージの Error）
   S.presetMake = function (G) {
@@ -144,7 +167,7 @@
       return { id: +sid, core, sub };
     });
     const code = encode(members);
-    const back = decode(code);   // 念のため読み戻して、同じになることを確かめる
+    const back = decode(code).members;   // 念のため読み戻して、同じになることを確かめる
     members.forEach((m, i) => { const b = back[i]; if (b.id !== m.id || b.core.join() !== m.core.join() || b.sub.join() !== m.sub.join()) throw new Error("コードを作れませんでした（読み戻しが一致しません）"); });
     return code;
   };
