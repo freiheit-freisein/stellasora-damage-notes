@@ -157,5 +157,30 @@ function encodePreset(members) {
   }
   return bytesToBase64(w.bytes);
 }
-window.PRESET_CODE = { CODE_BYTES, CODE_BYTES_WITH_RECORDS, RECORD_SLOTS, CORE_COUNT, SUB_COUNT, MAX_SUB_LEVEL, MAX_CORE_PER_MEMBER, PresetCodeError, normalizeCode, decodePreset, createPresetCode, encodePreset };
+
+// ロスレコの部分の前後の 1 バイト。意味は分からないが、ゲームが作ったコードはどれもこの値だった（FORMAT.md）
+const RECORD_HEAD = 0xb7;
+const RECORD_TAIL = 0x00;
+
+/**
+ * ロスレコを除いたコード（27 バイト）に、ロスレコのゲーム内ID 6つ（メイン1〜3・サブ1〜3、空きは 0）を足して 53 バイトのコードにする。
+ * 6つとも 0 なら、27 バイトのまま返す。前後の 1 バイトはゲームが作ったコードと同じ値にする。
+ * @param {string} code 27 バイトでも 53 バイトでもよい（53 バイトなら今のロスレコは捨てて入れ替える）
+ * @param {number[]} ids 6 つ
+ */
+function withRecords(code, ids) {
+  const base = decodePreset(code).base;
+  if (!Array.isArray(ids) || ids.length !== RECORD_SLOTS || ids.some((x) => !Number.isInteger(x) || x < 0 || x > 0xffffffff)) {
+    throw new PresetCodeError('invalid_records');
+  }
+  if (ids.every((x) => x === 0)) return base;
+  const w = new BitWriter(CODE_BYTES_WITH_RECORDS);
+  w.bytes.set(base64ToBytes(base));
+  w.pos = CODE_BYTES * 8;
+  w.write(8, RECORD_HEAD);
+  ids.forEach((x) => w.write(32, x));
+  w.write(8, RECORD_TAIL);
+  return bytesToBase64(w.bytes);
+}
+window.PRESET_CODE = { CODE_BYTES, CODE_BYTES_WITH_RECORDS, RECORD_SLOTS, CORE_COUNT, SUB_COUNT, MAX_SUB_LEVEL, MAX_CORE_PER_MEMBER, PresetCodeError, normalizeCode, decodePreset, createPresetCode, encodePreset, RECORD_HEAD, RECORD_TAIL, withRecords };
 })();

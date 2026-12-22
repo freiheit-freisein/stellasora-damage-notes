@@ -123,5 +123,12 @@ const RECORD_IDS = {
 
 /** ゲーム内ID → 名前（0・知らないIDは null） */
 const recordNameOf = (id) => RECORD_IDS[id] || null;
-window.RECORD_IDS = { RECORD_IDS, recordNameOf };
+
+/** 名前 → ゲーム内ID（知らない名前・空きは 0） */
+const recordIdOf = (name) => {
+  if (!name) return 0;
+  const k = Object.keys(RECORD_IDS).find((id) => RECORD_IDS[id] === name);
+  return k ? Number(k) : 0;
+};
+window.RECORD_IDS = { RECORD_IDS, recordNameOf, recordIdOf };
 })();
