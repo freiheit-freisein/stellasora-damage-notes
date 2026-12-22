@@ -1824,7 +1824,7 @@
     const day = d => { const [y, m, dd] = d.split("-").map(Number); return `${y}年${m}月${dd}日`; };
     $("logBody").innerHTML = `<h2 id="logDlgT"><span class="en">UPDATES</span>更新履歴</h2>
       <p class="muted" style="margin:0">UI 以外の更新は、前に保存したビルドや共有コードでも、ダメージの数字が変わることがあります。</p>
-      <div class="log-list">${list.map(g => `<h3>${day(g.d)}</h3><ul>${g.items.map(it => `<li><span class="log-c log-${it.c}">${LOG_C[it.c] || ""}${it.add ? "追加" : "変更"}</span>${esc(it.t)}</li>`).join("")}</ul>`).join("")}</div>
+      <div class="log-list">${list.map((g, i) => `<details${i === 0 ? " open" : ""}><summary><span class="log-day">${day(g.d)}</span><span class="muted">${g.items.length}件</span></summary><ul>${g.items.map(it => `<li><span class="log-c log-${it.c}">${LOG_C[it.c] || ""}${it.add ? "追加" : "変更"}</span>${esc(it.t)}</li>`).join("")}</ul></details>`).join("")}</div>
       <div class="foot"><button class="btn-add" data-act="log-close">閉じる</button></div>`;
   }
 
