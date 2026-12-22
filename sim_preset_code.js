@@ -7,8 +7,15 @@
 //   bit   0- 95 : 主力・支援1・支援2 の巡遊者ID（各 32bit）
 //   bit  96-215 : 巡遊者ごとに 40bit = メイン素質 1bit×4 + サブ素質 3bit×12（Lv 0〜6）
 // サブ素質のビット位置はゲーム内の表示順と一致しない（巡遊者ごとの対応表は未解明）。
+//
+// 2026-12-22 の更新から、ロスレコを入れたプリセットはうしろに 26 バイト足される（全部で 53 バイト）。
+// 先頭 27 バイトは前と同じ（ロスレコを入れる前と後のコードで確認）。足された部分（stellasora-calc/docs/preset-code-migration/FORMAT.md）:
+//   1 バイト（意味は不明。サンプルは 0xb7） + ロスレコのゲーム内ID 32bit×6（メイン1〜3・サブ1〜3） + 1 バイト（意味は不明。サンプルは 0x00）
+//   ID の並び（メイン・サブの順）は1つのサンプルでの見立て。空の枠の書き方は、まだ確かめていない。
 
 const CODE_BYTES = 27;
+const CODE_BYTES_WITH_RECORDS = 53;
+const RECORD_SLOTS = 6;
 const CORE_COUNT = 4;
 const SUB_COUNT = 12;
 const MAX_SUB_LEVEL = 6;
@@ -63,14 +70,14 @@ class BitWriter {
 }
 
 /**
- * @returns {{ code: string, members: { id: number, core: number[], sub: number[] }[],
- *             totalLevel: number, coreCount: number }}
+ * @returns {{ code: string, base: string, records: null | { main: number[], sub: number[], head: number, tail: number },
+ *             members: { id: number, core: number[], sub: number[] }[], totalLevel: number, coreCount: number }}
  */
 function decodePreset(input) {
   const code = normalizeCode(input);
   if (!code) throw new PresetCodeError('empty');
   const bytes = base64ToBytes(code);
-  if (bytes.length !== CODE_BYTES) throw new PresetCodeError('invalid_length');
+  if (bytes.length !== CODE_BYTES && bytes.length !== CODE_BYTES_WITH_RECORDS) throw new PresetCodeError('invalid_length');
 
   const r = new BitReader(bytes);
   const ids = [r.read(32), r.read(32), r.read(32)];
@@ -88,8 +95,19 @@ function decodePreset(input) {
   }
   if (new Set(ids).size !== ids.length) throw new PresetCodeError('duplicate_trekker');
 
+  // ロスレコ（53 バイトのときだけ）。前後の 1 バイトは意味が分からないので、そのまま返す
+  let records = null;
+  if (bytes.length === CODE_BYTES_WITH_RECORDS) {
+    const rr = new BitReader(bytes.subarray(CODE_BYTES));
+    const head = rr.read(8);
+    const lr = Array.from({ length: RECORD_SLOTS }, () => rr.read(32));
+    records = { main: lr.slice(0, 3), sub: lr.slice(3), head, tail: rr.read(8) };
+  }
+
   return {
     code,
+    base: bytes.length === CODE_BYTES ? code : bytesToBase64(bytes.subarray(0, CODE_BYTES)), // ロスレコを除いた 27 バイトのコード
+    records,
     members,
     totalLevel: members.reduce((a, m) => a + m.sub.reduce((x, y) => x + y, 0), 0),
     coreCount: members.reduce((a, m) => a + m.core.reduce((x, y) => x + y, 0), 0),
@@ -139,5 +157,5 @@ function encodePreset(members) {
   }
   return bytesToBase64(w.bytes);
 }
-window.PRESET_CODE = { CODE_BYTES, CORE_COUNT, SUB_COUNT, MAX_SUB_LEVEL, MAX_CORE_PER_MEMBER, PresetCodeError, normalizeCode, decodePreset, createPresetCode, encodePreset };
+window.PRESET_CODE = { CODE_BYTES, CODE_BYTES_WITH_RECORDS, RECORD_SLOTS, CORE_COUNT, SUB_COUNT, MAX_SUB_LEVEL, MAX_CORE_PER_MEMBER, PresetCodeError, normalizeCode, decodePreset, createPresetCode, encodePreset };
 })();
