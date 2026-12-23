@@ -1099,7 +1099,7 @@
         <div class="muted help">一覧から3人を選びます。入力中のデータは、すべて初期値に戻ります。</div></section>
       <section class="sec"><h3>プリセットコードから作る</h3>
         <div class="ld-line"><input type="text" id="dv-preset" value="${esc(DV.preset)}" placeholder="ゲームの素質プリセットのコード" spellcheck="false"><button class="btn-add" data-act="dv:preset:in">読み込む</button></div>
-        ${msgOf("preset")}<div class="muted help">ゲームの素質プリセットの「共有」で出たコードを貼ると、編成・素質Lv・ロスレコが入ります。</div></section>
+        ${msgOf("preset")}<div class="muted help">ゲームで使用されているプリセットコードから読み取れます（記録から共有したコードだと、編成・ロスレコ・音符が読み取れます）。</div></section>
       <section class="sec"><h3>共有コード・共有URLを読み込む</h3>
         <div class="ld-line"><input type="text" id="dv-load" value="${esc(DV.load || "")}" placeholder="例: emtXtc9 ／ https://sim.stella-tool.com/s/emtXtc9" spellcheck="false"><button class="btn-add" data-act="ld-any">読み込む</button></div>
         ${msgOf("load")}<div class="muted help">共有URL・共有コード、どちらでも読み込めます。</div></section>
@@ -1726,7 +1726,8 @@
       if (e) { try { S.embApply(g, e); emb = "・徽章"; } catch (er) { emb = "（徽章は読めませんでした）"; } }
       G = merge(defState(), g);
       const lrm = S.presetRecordsMsg(names);
-      DM[key] = { t: "読み込みました（" + names.join("・") + "）。編成と素質Lv" + (emb === "・徽章" ? "と徽章" : "") + (lrm ? "とロスレコ" : "") + "だけが変わります" + (emb && emb !== "・徽章" ? emb : "") + (lrm ? "。" + lrm : "") };
+      const parts = ["編成", "素質Lv"].concat(emb === "・徽章" ? ["徽章"] : [], lrm ? ["ロスレコ"] : [], lrm && names.records.notes ? ["音符"] : []);
+      DM[key] = { t: "読み込みました（" + names.join("・") + "）。変わるのは" + parts.join("・") + "だけです" + (emb && emb !== "・徽章" ? emb : "") + (lrm ? "。" + lrm : "") };
       shareMsg = "プリセットコード（" + names.join("・") + "）" + (emb === "・徽章" ? "と徽章" : "") + "を読み込みました" + (emb && emb !== "・徽章" ? emb : "") + (lrm ? "。" + lrm : ""); V.panel = "overview"; renderAll();
     }
     catch (e) { say(key, e.message || "読み込めませんでした", true); }

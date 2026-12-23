@@ -141,6 +141,18 @@
       G.lrMain = dec.records.main.map(pick);
       G.lrSub = dec.records.sub.map(pick);
       names.records = { n: G.lrMain.concat(G.lrSub).filter(Boolean).length, miss };
+      // 記録コード（ゲームの記録詳細の「コードをコピー」）には音符も入っている。音符のIDは 90011 から画面の並び順
+      //   （強撃・幸運・爆発・体力・集中・器用・必殺・水・火・風・地・光・闇。素質ノートの NOTES と同じ並び。stellasora-calc/docs/preset-code-migration/FORMAT.md）。
+      //   0 の音符はコードに入らないので、記録コードのときは全部 0 にしてから入れる。プリセットコード（音符なし）のときは今の入力のまま
+      const ex = dec.records.extra || [];
+      if (ex.length) {
+        Object.keys(G.notes || {}).forEach(k => { G.notes[k] = 0; });
+        G.notes = G.notes || {};
+        G.notesTot = true;   // コードの音符はゲームの画面と同じ合計（サブのロスレコの初期の音符も入った数）。チトセの記録コードで画面の数と同じだった
+        let n = 0;
+        ex.forEach(x => { const key = (S.NOTE_ALL || [])[x.id - 90011]; if (key) { G.notes[key] = x.value; n++; } else miss.push("音符 ID " + x.id); });
+        names.records.notes = n;
+      }
     }
     return names;
   };
@@ -148,7 +160,7 @@
   S.presetRecordsMsg = names => {
     const r = names && names.records;
     if (!r) return "";
-    return "ロスレコ " + r.n + "枚" + (r.miss.length ? "（この計算ページに無いロスレコ: " + r.miss.join("・") + "）" : "");
+    return "ロスレコ " + r.n + "枚" + (r.notes ? "・音符 " + r.notes + "種類" : "") + (r.miss.length ? "（この計算ページで読めなかったもの: " + r.miss.join("・") + "）" : "");
   };
   // 今の編成と素質Lv → コード。ゲームで読めないものは作らない（日本語のメッセージの Error）
   S.presetMake = function (G) {
