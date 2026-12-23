@@ -19,6 +19,7 @@ const CODE_BYTES = 27;
 const CODE_BYTES_WITH_RECORDS = 53;
 const RECORD_SLOTS = 6;
 const EXTRA_BYTES = 5; // 53 バイト目のあとに続く組 1 つの長さ
+const HEART_BYTES = 6; // 音符のあとに付くことがある「ハートの印」の長さ（素質にハートを付けたときだけ付く）
 const CORE_COUNT = 4;
 const SUB_COUNT = 12;
 const MAX_SUB_LEVEL = 6;
@@ -80,8 +81,9 @@ function decodePreset(input) {
   const code = normalizeCode(input);
   if (!code) throw new PresetCodeError('empty');
   const bytes = base64ToBytes(code);
+  const noteEnd = bytes.length >= CODE_BYTES_WITH_RECORDS ? CODE_BYTES_WITH_RECORDS + EXTRA_BYTES * bytes[CODE_BYTES_WITH_RECORDS - 1] : 0;
   const okLength = bytes.length === CODE_BYTES ||
-    (bytes.length >= CODE_BYTES_WITH_RECORDS && bytes.length === CODE_BYTES_WITH_RECORDS + EXTRA_BYTES * bytes[CODE_BYTES_WITH_RECORDS - 1]);
+    (bytes.length >= CODE_BYTES_WITH_RECORDS && (bytes.length === noteEnd || bytes.length === noteEnd + HEART_BYTES));
   if (!okLength) throw new PresetCodeError('invalid_length');
 
   const r = new BitReader(bytes);
@@ -110,11 +112,16 @@ function decodePreset(input) {
     const extra = Array.from({ length: tail }, () => ({ id: rr.read(32), value: rr.read(8) }));
     records = { main: lr.slice(0, 3), sub: lr.slice(3), head, tail, extra };
   }
+  // ハートの印（2026-12-23 に確認）。素質にハートを付けると音符のあとに 6 バイト付く（付けなければ無い）。
+  // 1 バイト目は目印（どのコードも 0xc5）、2 バイト目の左から 1 ビットずつが 1人目のサブ素質 0,1,2,… のハート（サブの並びはコードの並びと同じ）。
+  // 2 人目以降の位置・コアのハートは未確認なので、中身は読まずそのまま返す
+  const hearts = records && bytes.length === noteEnd + HEART_BYTES ? Array.from(bytes.subarray(noteEnd)) : null;
 
   return {
     code,
     base: bytes.length === CODE_BYTES ? code : bytesToBase64(bytes.subarray(0, CODE_BYTES)), // ロスレコを除いた 27 バイトのコード
     records,
+    hearts,
     members,
     totalLevel: members.reduce((a, m) => a + m.sub.reduce((x, y) => x + y, 0), 0),
     coreCount: members.reduce((a, m) => a + m.core.reduce((x, y) => x + y, 0), 0),
@@ -170,24 +177,67 @@ const RECORD_HEAD = 0xb7;
 const RECORD_TAIL = 0x00;
 
 /**
+ * ハートの印（decodePreset の hearts）を、巡遊者ごと・サブ素質ごとの真偽にする。hearts が無ければ null。
+ * 並び（2026-12-23、実機のコード7種で確認。ハートの付いた素質は全部 Lv6 に当たった）:
+ *   1 バイト目は目印（ハートではない）。その後ろに 1人目・2人目・3人目の順で、サブ素質 12 個ずつ（コードのサブの並びと同じ）。コア素質にはハートは付かない
+ * @param {number[]|null} hearts
+ * @returns {boolean[][]|null} [3][12]
+ */
+function heartFlags(hearts) {
+  if (!Array.isArray(hearts) || hearts.length !== HEART_BYTES) return null;
+  const bit = (n) => (hearts[n >> 3] >> (7 - (n & 7))) & 1;
+  return [0, 1, 2].map((m) => Array.from({ length: SUB_COUNT }, (_, j) => bit(8 + m * SUB_COUNT + j) === 1));
+}
+
+// ハートの印の 1 バイト目（目印）。ゲームが出したコードはどれもこの値だった
+const HEART_MARK = 0xc5;
+
+/**
+ * heartFlags の逆。巡遊者ごと・サブ素質ごとの真偽 [3][12] を、ハートの印の 6 バイトにする。1つも付いていなければ null（ゲームのコードもハートが無ければ付かない）。
+ * 目印 1 バイトのあとに 36 ビット（1人目のサブ 0〜11・2人目・3人目）、残りの 4 ビットは 0
+ * @param {boolean[][]} flags
+ * @returns {number[]|null}
+ */
+function heartBytes(flags) {
+  if (!Array.isArray(flags) || !flags.some((m) => Array.isArray(m) && m.some(Boolean))) return null;
+  const out = [HEART_MARK, 0, 0, 0, 0, 0];
+  [0, 1, 2].forEach((m) => {
+    for (let j = 0; j < SUB_COUNT; j++) {
+      if (!flags[m]?.[j]) continue;
+      const n = 8 + m * SUB_COUNT + j;
+      out[n >> 3] |= 1 << (7 - (n & 7));
+    }
+  });
+  return out;
+}
+
+/**
  * ロスレコを除いたコード（27 バイト）に、ロスレコのゲーム内ID 6つ（メイン1〜3・サブ1〜3、空きは 0）を足して 53 バイトのコードにする。
  * 6つとも 0 なら、27 バイトのまま返す。前後の 1 バイトはゲームが作ったコードと同じ値にする。
  * @param {string} code 27・53・83 バイトのどれでもよい（ロスレコと、そのあとの組は捨てて入れ替える）
  * @param {number[]} ids 6 つ
  */
-function withRecords(code, ids) {
+function withRecords(code, ids, opts = {}) {
   const base = decodePreset(code).base;
   if (!Array.isArray(ids) || ids.length !== RECORD_SLOTS || ids.some((x) => !Number.isInteger(x) || x < 0 || x > 0xffffffff)) {
     throw new PresetCodeError('invalid_records');
   }
-  if (ids.every((x) => x === 0)) return base;
-  const w = new BitWriter(CODE_BYTES_WITH_RECORDS);
+  // 記録コード（記録詳細のコピー）の形にするときの足し分。notes は { id, value } の並び（0 の音符は入れない）、hearts はハートの印の 6 バイト
+  const notes = (opts.notes ?? []).filter((n) => n && Number.isInteger(n.id) && n.id >= 0 && n.id <= 0xffffffff && Number.isInteger(n.value) && n.value > 0)
+    .map((n) => ({ id: n.id, value: Math.min(255, n.value) })).sort((a, b) => a.id - b.id);
+  const hearts = Array.isArray(opts.hearts) && opts.hearts.length === HEART_BYTES && opts.hearts.every((x) => Number.isInteger(x) && x >= 0 && x <= 255) ? opts.hearts : null;
+  if (notes.length > 255) throw new PresetCodeError('invalid_records');
+  if (ids.every((x) => x === 0) && !notes.length && !hearts) return base;
+  const size = CODE_BYTES_WITH_RECORDS + EXTRA_BYTES * notes.length + (hearts ? HEART_BYTES : 0);
+  const w = new BitWriter(size);
   w.bytes.set(base64ToBytes(base));
   w.pos = CODE_BYTES * 8;
   w.write(8, RECORD_HEAD);
   ids.forEach((x) => w.write(32, x));
-  w.write(8, RECORD_TAIL);
+  w.write(8, notes.length); // 53 バイト目は 0 でない音符の数（ロスレコだけのコードでは 0 = RECORD_TAIL）
+  notes.forEach((n) => { w.write(32, n.id); w.write(8, n.value); });
+  if (hearts) hearts.forEach((b) => w.write(8, b));
   return bytesToBase64(w.bytes);
 }
-window.PRESET_CODE = { CODE_BYTES, CODE_BYTES_WITH_RECORDS, RECORD_SLOTS, EXTRA_BYTES, CORE_COUNT, SUB_COUNT, MAX_SUB_LEVEL, MAX_CORE_PER_MEMBER, PresetCodeError, normalizeCode, decodePreset, createPresetCode, encodePreset, RECORD_HEAD, RECORD_TAIL, withRecords };
+window.PRESET_CODE = { CODE_BYTES, CODE_BYTES_WITH_RECORDS, RECORD_SLOTS, EXTRA_BYTES, HEART_BYTES, CORE_COUNT, SUB_COUNT, MAX_SUB_LEVEL, MAX_CORE_PER_MEMBER, PresetCodeError, normalizeCode, decodePreset, createPresetCode, encodePreset, RECORD_HEAD, RECORD_TAIL, heartFlags, HEART_MARK, heartBytes, withRecords };
 })();
