@@ -72,7 +72,12 @@ node stellasora-calc/tools/new_trekker.js --add <ゲームID>
 - `data/trekker_ja.js` の日本語名
 - `data/potential_ja.js` の素質の日本語名
 
-英語名と素質の英語名は、**共有コードのキーになるので、あとで変えない**。
+英語名と素質の英語名は、**共有コードのキーになる**。英語名が出る前は、日本語名から仮の英語名を付けてよい（2026-12-23 ナズナ（聖夜））。
+公式の英語名が出て直すときは、次を同じ回にそろえて直す（片方だけ直すと、公開前の突き合わせで止まる）:
+
+- `data/trekkers_new.js`・`data/potential_ja.js`・`data/spec_user.js` の素質の名前
+- 素質ノート本番の `potentials.name_en`
+- `stellasora-shared/src/pot-rename.js` の `POT_RENAME` に「ゲームID: { 前の名前: 新しい名前 }」を足して `node tools/sync.mjs`（保存したビルド・共有コードの前の名前の入力を、読み込んだときに新しい名前へ移す。足した行は消さない）
 
 ## 3. ゲームの画面から埋める（Claude）
 

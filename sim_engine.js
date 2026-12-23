@@ -303,6 +303,7 @@
   function calcTeam(G) {
     if (S.migrateSup) S.migrateSup(G);   // エレノアの前の入力（sup）を読み替える
     if (S.migrateWillow) S.migrateWillow(G);   // ウィローの前の入力（pots）を pots2 に読み替える
+    if (S.migratePotRename) S.migratePotRename(G);   // 素質の英語名を直したときの、前の名前の入力を読み替える（sim_pot_rename.js、元は stellasora-shared）
     if (G.recordAuto !== false && S.recordLvOf) G.recordLv = S.recordLvOf(G);   // 記録レベルはビルドのスコアから自動で（手で選ぶときは recordAuto: false）
     G.enemyObj = mergeEnemy(S.ENEMIES.find(x => x.id === G.enemy) || S.ENEMIES[0], G.enemyOv);
     const team = [G.team.main, G.team.s1, G.team.s2];

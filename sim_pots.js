@@ -181,6 +181,26 @@ window.SIM = window.SIM || {};
     cs.pots = {};
   };
 
+  // 素質の英語名を直したときの読み替え（2026-12-23）。表は素質ノートと共通（stellasora-shared/src/pot-rename.js → sim_pot_rename.js）。キーは巡遊者のゲームID。
+  //   保存したビルド・共有コードに残っている前の名前の入力は、読み込んだときに新しい名前へ移す
+  S.migratePotRename = G => {
+    const R = (window.POT_RENAME_DATA || {}).POT_RENAME || {};
+    Object.keys(R).forEach(gid => {
+      const t = (window.TREKKERS || []).find(x => String(x.id) === String(gid)), c = t && (S.CH || []).find(x => x.en === t.en);
+      const cs = c && G && G.chars && G.chars[c.id];
+      if (!cs) return;
+      Object.entries(R[gid]).forEach(([from, to]) => {
+        const ok = S.potKey(from), nk = S.potKey(to);
+        if (ok === nk) return;
+        ["pots2", "pon", "pstk", "pcnt"].forEach(f => {
+          const m = cs[f];
+          if (!m || !(ok in m)) return;
+          if (!(nk in m)) m[nk] = m[ok];
+          delete m[ok];
+        });
+      });
+    });
+  };
   const last = a => a[a.length - 1];
   const numsOf = (c, name) => {
     const t = TREKKERS.find(x => x.en === c.en);

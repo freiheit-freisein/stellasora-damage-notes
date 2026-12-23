@@ -42,5 +42,6 @@ window.TREKKER_JA = {
 "Suntide Willow": "ウィロー（水着）",
 "Firstlight Noya": "セイナ（原点）",
 "Suguha": "スグハ",
-"Kaede": "カエデ"
+"Kaede": "カエデ",
+"Snowish Nazuna": "ナズナ（聖夜）"
 };

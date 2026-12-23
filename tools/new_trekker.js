@@ -81,7 +81,7 @@ async function add(gid) {
   if (src.includes(`en: "${tk.name_en}"`) || src.includes(`jp: "${tk.name_ja}"`)) throw new Error(`${tk.name_ja} の枠はもうある`);
   // 素質: build1・build2 はコア2つ＋サブ3つ、common はサブ6つ。並びは素質ノートの ui_order
   const role = r => {
-    const ps = pots.filter(p => p.role === r).sort((a, b) => a.ui_order - b.ui_order);
+    const ps = pots.filter(p => p.role === r).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "core" ? -1 : 1) || a.ui_order - b.ui_order);   // コアが先（ui_order はコアとサブで別に数える）
     const b = g => ps.filter(p => p.grp === g).map(p => ({ name: p.name_en, type: p.kind === "core" ? 1 : 3, brief: "", text: "" }));
     const R = r === "main" ? "Main" : "Support";
     return [{ build: 1, title: `${tk.name_en}: ${R} Build 1`, potentials: b("build1") }, { build: 2, title: `${tk.name_en}: ${R} Build 2`, potentials: b("build2") }, { build: 3, title: "Generic", potentials: b("common") }];
@@ -231,7 +231,15 @@ async function check(query) {
           const onlySite = [...a].filter(x => !b.has(x)), onlyCalc = [...b].filter(x => !a.has(x));
           if (onlySite.length || onlyCalc.length) line("✗", `${r === "main" ? "主力" : "支援"}の素質の日本語名が素質ノートと違う（プリセットが開けない）: 素質ノートだけ ${onlySite.join("、") || "なし"} ／ 計算ノートだけ ${onlyCalc.join("、") || "なし"}`);
           else if (a.size) line("✓", `${r === "main" ? "主力" : "支援"}の素質名が素質ノートと一致（${a.size}個）`);
+          // 英語名（計算ノートの素質のキー）。英語名を直すときは、両サイトを同じ回に直す（stellasora-shared/src/pot-rename.js）
+          const ae = new Set(sp.filter(p => p.role === r && p.name_en).map(p => p.name_en)), be = new Set(pots.filter(x => x.r === r).map(x => x.p.name));
+          const enSite = [...ae].filter(x => !be.has(x)), enCalc = [...be].filter(x => !ae.has(x));
+          if (ae.size && (enSite.length || enCalc.length)) line("✗", `${r === "main" ? "主力" : "支援"}の素質の英語名が素質ノートと違う: 素質ノートだけ ${enSite.join("、") || "なし"} ／ 計算ノートだけ ${enCalc.join("、") || "なし"}（直すときは両方と pot-rename.js）`);
         });
+        const old = Object.keys(((W.POT_RENAME_DATA || {}).POT_RENAME || {})[st.id] || {});
+        const left = old.filter(n => sp.some(p => p.name_en === n) || pots.some(x => x.p.name === n));
+        if (left.length) line("✗", `直す前の英語名が残っている: ${left.join("、")}（pot-rename.js に足した名前は、両サイトから消す）`);
+        else if (old.length) line("✓", `英語名の読み替え ${old.length}件（前の名前はどちらのサイトにも残っていない）`);
       } catch (e) { line("△", "素質ノートの素質を読めなかった: " + e.message); }
       const pm = (W.PRESET_MAP || { trekkers: {} }).trekkers[String(st.id)];
       line(pm ? "✓" : "△", pm ? "data/preset_map.js に入っている" : "data/preset_map.js にまだない（素質ノートの枠がそろえば、公開のとき build_site.py が作り直す）");

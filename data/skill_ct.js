@@ -4,3 +4,4 @@ window.SKILL_CT = {"Amber": {"main": 10.0, "support": 14.0, "ult": 20.0, "sp": 1
 window.SKILL_CT["Suguha"] = {"main": 18.0, "support": 14.0, "ult": 30.0, "sp": 264};
 // ゲームのスキルプレビュー（2026-12-04）で確かめた値
 window.SKILL_CT["Kaede"] = {"main": 4.0, "support": 16.0, "ult": 30.0, "sp": 285};
+window.SKILL_CT["Snowish Nazuna"] = {"main": 11.0, "support": 12.0, "ult": 40.0, "sp": 200};

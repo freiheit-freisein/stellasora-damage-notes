@@ -167,6 +167,16 @@ window.SIM = window.SIM || {};
         support: [H(2, 0, 1, "basic", "錦穿火", "sPierce", ["support", "pierce"]), H(2, 1, 1, "skill", "華一輪（1.5秒ごと。回数は仮に1）", "sBloom", ["support", "bloom"])],
         ult: [H(3, 0, 1, "ult", "盾を投げる", "uThrow", ["ult"]), H(3, 1, 16, "ult", "盾の継続ダメージ（0.5秒ごと・8秒間）", "uTick", ["ult"]), H(3, 2, 1, "ult", "盾の爆発", "uBlast", ["ult"]), H(3, 3, 4, "ult", "華弁×4", "uPetal", ["ult"])],
       } });
+  // ナズナ（聖夜）（2026-12-22 実装）。data/trekkers_new.js に数値がそろって TREKKERS に入ったときだけ足す。共有コードの辞書には入らない（sim_share.js の V2_CHARS）
+  //   ヒット数はゲームで数えていない（文からの推定）: 雪願の鈴は「3秒間、0.5秒ごとに2発」で12発、エリアは「5秒間、0.5秒ごと」で10回、ミサイルケーキは「10秒間、0.5秒ごとに2発」で40発。印のダメージは入れていない
+  if ((window.TREKKERS || []).some(t => t.en === "Snowish Nazuna")) S.CH.push(
+    { id: "snowish_nazuna", en: "Snowish Nazuna", jp: "ナズナ（聖夜）", el: "風", ref: "atk", role: "アタッカー", trust0: 0, talent0: 0, talentBonus: { elem: 0.015 }, v2: true,   // 心相1凸で風属性ダメージ +3%（1つ目の心相の画面。他の心相は1つ目と同じと仮定）
+      hits: {
+        basic: [H(0, 0, 1, "basic", "1撃目", "b1", ["basic"]), H(0, 1, 1, "basic", "2撃目", "b2", ["basic"]), H(0, 2, 1, "basic", "3撃目", "b3", ["basic"]), H(0, 3, 1, "skill", "4撃目 シャロプレス", "b4", ["basic", "sharo", "press"])],
+        main: [H(1, 0, 12, "skill", "雪願の鈴（0.5秒ごとに2発・3秒間。回数は推定）", "mBell", ["main", "bell"]), H(1, 1, 1, "skill", "シャロプレス", "mSharo", ["main", "sharo", "press"])],
+        support: [H(2, 0, 1, "skill", "体当たり", "sDash", ["support", "dash", "sharo"]), H(2, 1, 10, "ult", "デコレーションエリア（0.5秒ごと・5秒間。回数は推定）", "sArea", ["support", "area"])],
+        ult: [H(3, 0, 40, "ult", "ミサイルケーキ（0.5秒ごとに2発・10秒間。回数は推定）", "uMissile", ["ult", "missile"])],
+      } });
   // 残りの巡遊者（自動）: data/sim_chars_auto.js（tools/build_chars.py が英語Wikiのスキルの説明文から作ったヒット）。上の手で書いた定義が優先
   (window.SIM_CHARS_AUTO || []).forEach(c => { if (!S.CH.some(x => x.en === c.en)) S.CH.push(c); });
   // 心相の小さい節のうち、ダメージ系（属性・通常攻撃・スキル・必殺技・会心ダメージ）の値。計算は心相の値（0〜50）を5ごとの段階で持つので、★5は1凸＝2段階（★4は0.5凸＝1段階）。
