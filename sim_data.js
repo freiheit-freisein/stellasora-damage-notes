@@ -174,7 +174,7 @@ window.SIM = window.SIM || {};
       hits: {
         basic: [H(0, 0, 1, "basic", "1撃目", "b1", ["basic"]), H(0, 1, 1, "basic", "2撃目", "b2", ["basic"]), H(0, 2, 1, "basic", "3撃目", "b3", ["basic"]), H(0, 3, 1, "skill", "4撃目 シャロプレス", "b4", ["basic", "sharo", "press"])],
         main: [H(1, 0, 12, "skill", "雪願の鈴（0.5秒ごとに2発・3秒間。回数は推定）", "mBell", ["main", "bell"]), H(1, 1, 1, "skill", "シャロプレス", "mSharo", ["main", "sharo", "press"])],
-        support: [H(2, 0, 1, "skill", "体当たり", "sDash", ["support", "dash", "sharo"]), H(2, 1, 10, "ult", "デコレーションエリア（0.5秒ごと・5秒間。回数は推定）", "sArea", ["support", "area"])],
+        support: [H(2, 0, 1, "skill", "体当たり", "sDash", ["support", "dash"]), H(2, 1, 10, "ult", "デコレーションエリア（0.5秒ごと・5秒間。回数は推定）", "sArea", ["support", "area"])],
         ult: [H(3, 0, 40, "ult", "ミサイルケーキ（0.5秒ごとに2発・10秒間。回数は推定）", "uMissile", ["ult", "missile"])],
       } });
   // 残りの巡遊者（自動）: data/sim_chars_auto.js（tools/build_chars.py が英語Wikiのスキルの説明文から作ったヒット）。上の手で書いた定義が優先

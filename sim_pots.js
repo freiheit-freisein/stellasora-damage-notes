@@ -307,7 +307,12 @@ window.SIM = window.SIM || {};
     const sameN = oid => chs.filter(c => c.el === elOf(oid)).length;
     const out = {};
     team.forEach(id => { out[id] = { atkPct: 0, W: 0, Bs: 0, Bb: 0, Bu: 0, markAdd: 0, markMult: 1, hpFlat: 0, atkFlat: 0, pen: 0, defDown: 0, defPen: 0, takenAdd: 0, taken: 1, takenMark: 1, takenSkill: 1, takenBasic: 1, hpPct: 0, mods: [], xhits: [], count: {}, countMul: {}, drop: {}, retype: [], markFromBb: null, applied: [] }; });
-    const cond = (k, oid) => !k || (k === "glimmer" ? G.glimmer !== false : k === "allLux" ? sameN(oid) === chs.length : k === "mainSame" ? chs[0].el === elOf(oid) : k === "isMain" ? team[0] === oid : true);
+    // 心相・ほかの素質で変わる条件（例: ナズナ（聖夜）の心相1でフライングシャロの確率が 77%→99%）。"!" を付けると「ないとき」
+    //   heart:N = 心相N が有効（心相の段階が足りていて、反映がオン）、pot:英語名 = 自分がその素質を取っている
+    const heartOn = (oid, n) => { const cs = G.chars[oid] || {}, h = (HEART[oid] || []).find(x => x.n === n); if (!h || (cs.talent || 0) < n * 10) return false; const on = (cs.pon || {})["heart" + n]; return on == null ? !h.off : !!on; };
+    const cond1 = (k, oid) => k === "glimmer" ? G.glimmer !== false : k === "allLux" ? sameN(oid) === chs.length : k === "mainSame" ? chs[0].el === elOf(oid) : k === "isMain" ? team[0] === oid
+      : k.startsWith("heart:") ? heartOn(oid, +k.slice(6)) : k.startsWith("pot:") ? (((G.chars[oid] || {}).pots2 || {})[S.potKey(k.slice(4))] || 0) > 0 : true;
+    const cond = (k, oid) => !k || (k[0] === "!" ? !cond1(k.slice(1), oid) : cond1(k, oid));
     const recvOf = (to, oid, e) => {
       const el = elOf(oid);
       if (to === "lux") return team.filter((id, i) => chs[i].el === el);
@@ -424,9 +429,17 @@ window.SIM = window.SIM || {};
   const TAGJ = { special: "特殊主力スキル・特殊通常攻撃", obs: "観測点", scan: "スキャニング", radar: "レーダーマップ", anchor: "グランドアンカー", frogJump: "バブルフロッグのジャンプ", bubbleShot: "バブルガンの射撃", bubbleArea: "バブルエリア", followBubble: "追従バブル", echoWave: "エコーウェーブ", waterPillar: "水柱", hovering: "低徊する海風の印ダメージ", nightShot: "主力スキルの射撃", tearRain: "催涙雨", bombard: "轟撃", foxfire: "狐火", parasol: "花の傘", parasolBlast: "花の傘の爆発", doomfall: "天誅", sange: "散華の小さい弾丸", frog: "バブルフロッグ", wave: "震動波", shovel: "チェーンシャベル", cage: "鉄の牢獄", main: "主力スキル", support: "支援スキル", basic: "通常攻撃", ult: "必殺技", long: "長剣", giant: "大剣", great: "大剣", starfall: "星雷", glow: "光刃", cannon: "浮遊砲", blade: "飛ぶ刃",
     jump: "叩きつけの爆発", drone: "ドローン", vigil: "警戒", s15: "通常攻撃の1〜5撃目", final: "最終撃", scale: "流閃・鱗", rush: "連撃", mirror: "鏡影", serpent: "騰蛇", penguin: "ぬいぐるみペンギン", statue: "ペンギン像", heart: "ハートアロー", sweep: "掃射", shitsuke: "ママのしつけ", iceBlade: "氷刃", iceEdge: "アイスエッジ", frostBloom: "追加の華", sweepSlash: "スイープスラッシュ", icicle: "アイシクルスラッシュ", crystal: "氷晶", dust: "一掃", purge: "粛清", purgeX: "粛清の残像", orb: "花のオーブ", sea: "花の海", petal: "花びら", seaEnd: "花の海の消滅時の追撃", arrow: "スプラッシュアロー", cascade: "カスケードルート", tail: "矢尾への追加ダメージ", pullOut: "矢尾の引き抜き", pursuit: "追い打ち", track: "トラッキングウェーブ", agile: "速達状態", minion: "従者", gust: "突風", vortex: "旋風", counter: "反撃", bomb: "ネコ神爆弾", bombLand: "爆弾の着地", bombKai: "ネコ神爆弾改", fall: "空に堕ちる焔", scar: "魔痕", flare: "インフィニティフレア", glare: "アビスグレア", curse: "覗き込む闇", markDark: "漆黒の刻印", roll: "ローリング射撃", pierce: "貫通弾", pierceX: "追加の貫通弾", split: "小型貫通弾", puni: "ぷにぷにボム", bless: "黒き祝福", eye: "魔眼の射手", normal: "通常（狂化でない）", berserk: "狂化中の通常攻撃", flower: "氷華", seed: "氷の種", triple: "三塁打", double: "二塁打", noRespite: "連続打撃の追加ダメージ", glowBurst: "光輝炸裂", thunder: "落雷", moon: "フォルモント・ネールモント", star: "星芒", shutout: "完封欲求", arc: "ジャストミート", b5: "通常攻撃5撃目",
     shot: "通常攻撃の弾", stone: "パワーストーン", beam: "レーザー", elixir: "秘薬の結晶", crystalShot: "結晶薬", rose: "ローゼンアンプル", poison: "ポイズンアンプル", wither: "遅効毒の爆発", latent: "潜伏効能", poisonHit: "招禍の薬液" };   // クルニス（華服）
+  Object.assign(TAGJ, { sharo: "シャロ（シャロプレス・フライングシャロ）", press: "シャロプレス", bell: "雪願の鈴", dash: "体当たり", area: "デコレーションエリア", missile: "ミサイルケーキ", gift: "挟撃プレゼント", splash: "クリームスプラッシュ" });   // ナズナ（聖夜）
   const TOJ = { selfNonEl: "自分と違う属性の味方・自分", nonEl: "自分と違う属性の味方", all: "全員", main: "主力", lux: "同じ属性の全員", luxVers: "同じ属性のバランサー", luxAB: "同じ属性のアタッカー・バランサー", sup: "支援の2人", others: "自分以外の味方" };
   const HTJ = { skill: "スキル", basic: "通常攻撃", ult: "必殺技", mark: "印" };
   const CONDJ = { allLux: "全員が同じ属性のとき", mainSame: "主力が同じ属性のとき", glimmer: "敵に残光が付いているとき", isMain: "主力のとき" };
+  const condJ = (k, en) => {
+    if (CONDJ[k]) return CONDJ[k];
+    const neg = k[0] === "!", k1 = neg ? k.slice(1) : k;
+    if (k1.startsWith("heart:")) return `心相${k1.slice(6)}が${neg ? "ないとき" : "あるとき"}`;
+    if (k1.startsWith("pot:")) { const n = k1.slice(4); return `${((window.POTENTIAL_JA || {})[en] || {})[n] || n}を${neg ? "取っていないとき" : "取っているとき"}`; }
+    return k;
+  };
   S.TAGJ = TAGJ; S.HTJ = HTJ;
   S.potCalcText = (cid, name, lv) => {
     const sp = (S.POT_SPEC[cid] || {})[name];
@@ -444,14 +457,14 @@ window.SIM = window.SIM || {};
         const cntT = e.perTag ? `×（${tj(e.perTag)}の回数${e.tagAdd ? (e.tagAdd > 0 ? "+" : "") + e.tagAdd : ""}${e.tagDiv ? "÷" + e.tagDiv : ""}）${e.tagMul ? "×" + e.tagMul : ""}` : e.perLuxOther ? `×${e.c || 1}×（自分以外の同じ属性の人数）` : `×${e.c || 1}`;
         const bon = e.tagBonus ? `、${tj(e.tagBonus.tag)}1回につき +${r1(e.tagBonus.r * 100)}%（最大${e.tagBonus.cap}回）` : "";
         const xpr = probOf(e, lv, Object.assign({}, info, { ext })), prT = xpr != null ? `（確率${r1(xpr * 100)}%の期待値）` : "";
-        return `追加ヒット ${r1(xh ? xh.m : (e.m != null ? e.m : v))}%${xlv ? `（${({ basic: "通常攻撃", main: "主力スキル", support: "支援スキル", ult: "必殺技" })[xlv]}Lv10のとき・Lvで伸びる）` : ""}（${HTJ[e.t] || ""}）${cntT}${bon}${prT}`;
+        return `追加ヒット ${r1(xh ? xh.m : (e.m != null ? e.m : v))}%${xlv ? `（${({ basic: "通常攻撃", main: "主力スキル", support: "支援スキル", ult: "必殺技" })[xlv]}Lv10のとき・Lvで伸びる）` : ""}（${HTJ[e.t] || ""}）${cntT}${bon}${prT}${e.cond ? "（" + condJ(e.cond, c && c.en) + "）" : ""}`;
       }
       if (e.k === "count" || e.k === "countMul") {
-        const hh = c && Object.values(c.hits || {}).flat().find(h => h.id === e.hit), cn = e.cond ? "（" + (CONDJ[e.cond] || e.cond) + "）" : "";
+        const hh = c && Object.values(c.hits || {}).flat().find(h => h.id === e.hit), cn = e.cond ? "（" + (condJ(e.cond, c && c.en)) + "）" : "";
         return `${hh ? hh.name + "の" : ""}ヒット回数 ${e.k === "count" ? "+" + e.add : "×" + Math.round(e.mul * 100) / 100}${cn}`;
       }
       if (e.k === "drop") return "";
-      if (e.k === "retype") return `${(e.tags || []).map(t => TAGJ[t] || t).join("・")}のダメージを${HTJ[e.t] || e.t}ダメージに変換${e.cond ? "（" + (CONDJ[e.cond] || e.cond) + "）" : ""}`;
+      if (e.k === "retype") return `${(e.tags || []).map(t => TAGJ[t] || t).join("・")}のダメージを${HTJ[e.t] || e.t}ダメージに変換${e.cond ? "（" + (condJ(e.cond, c && c.en)) + "）" : ""}`;
       if (e.k === "markFromBb") return `通常攻撃ダメージ ${r1(100 / e.ratio / 100)}%ごとに印ダメージ +1%（最大 +${r1(v * 100)}%）`;
       const kn = typeof KJ[e.k] === "function" ? KJ[e.k](e.el || c.el) : (KJ[e.k] || e.k);
       const flat = e.flat || e.k === "hpFlat" || e.k === "atkFlat" || e.k === "pen" || DEFK[e.k];
@@ -465,7 +478,7 @@ window.SIM = window.SIM || {};
       { const pr = probOf(e, lv, Object.assign({}, info, { ext })); if (pr != null) notes.push(`確率${r1(pr * 100)}%の期待値で計算`); }
       if (e.not && e.not.length) notes.push(`${e.not.map(t => TAGJ[t] || t).join("・")}は除く`);
       if (e.ht) notes.push(`${HTJ[e.ht] || e.ht}だけ`);
-      if (e.cond) notes.push(CONDJ[e.cond] || e.cond);
+      if (e.cond) notes.push(condJ(e.cond, c && c.en));
       return `${tg}${kn} ${v < 0 ? "" : "+"}${flat ? r1(v) : r1(v * 100) + "%"}${notes.length ? "（" + notes.join("・") + "）" : ""}`;
     }).filter(Boolean).join("、");
   };
