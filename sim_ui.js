@@ -33,7 +33,7 @@
   let firstVisit = true;
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.team) { G = merge(defState(), s); firstVisit = false; } } catch (e) { /* 保存なしでも動く */ }
   let shareMsg = "";
-  const DV = { preset: "", code: "", url: "" }, DM = {};   // ポップアップの各欄の値とメッセージ（{t, ng}）
+  const DV = { preset: "", presetOut: "", code: "", url: "" }, DM = {};   // ポップアップの各欄の値とメッセージ（{t, ng}）
   const V = { panel: firstVisit ? "load" : "overview", tilesFor: "main", drill: null, pick: null, lrPick: null, lrEl: {}, mChar: "main", m: "in" };
   let memo = null;
   try { memo = JSON.parse(localStorage.getItem(KEY_M)); } catch (e) { memo = null; }
@@ -1099,7 +1099,7 @@
         <div class="muted help">一覧から3人を選びます。入力中のデータは、すべて初期値に戻ります。</div></section>
       <section class="sec"><h3>プリセットコードから作る</h3>
         <div class="ld-line"><input type="text" id="dv-preset" value="${esc(DV.preset)}" placeholder="ゲームの素質プリセットのコード" spellcheck="false"><button class="btn-add" data-act="dv:preset:in">読み込む</button></div>
-        ${msgOf("preset")}<div class="muted help">編成と素質Lvが自動的に反映されます（ゲーム内で使われているコードです）。</div></section>
+        ${msgOf("preset")}<div class="muted help">ゲームの素質プリセットの「共有」で出たコードを貼ると、編成・素質Lv・ロスレコが入ります。</div></section>
       <section class="sec"><h3>共有コード・共有URLを読み込む</h3>
         <div class="ld-line"><input type="text" id="dv-load" value="${esc(DV.load || "")}" placeholder="例: emtXtc9 ／ https://sim.stella-tool.com/s/emtXtc9" spellcheck="false"><button class="btn-add" data-act="ld-any">読み込む</button></div>
         ${msgOf("load")}<div class="muted help">共有URL・共有コード、どちらでも読み込めます。</div></section>
@@ -1187,8 +1187,8 @@
         ${copyRow("共有URL", url, "url")}${copyRow("共有コード", sid, "sid")}
         ${msgOf("url")}<div class="muted help">作成したビルドを他の人に共有できます。コードの場合は「①読込」から入力してください。</div></section>
       <section class="sec"><h3>プリセットコード（ゲーム内で入力できます）</h3>
-        <div class="ld-line"><input type="text" id="dv-preset" value="${esc(DV.preset)}" readonly placeholder="（「作る」を押すと出ます）" spellcheck="false"><button class="btn-add" data-act="dv:preset:out">作る</button><button class="btn-add" data-act="dv:preset:copy">コピー</button></div>
-        ${msgOf("preset")}<div class="muted help">編成と素質Lvを記録したコードです。ゲーム内のプリセット登録で読み込むことができます。</div>
+        <div class="ld-line"><input type="text" id="dv-presetOut" value="${esc(DV.presetOut || "")}" readonly placeholder="（「作る」を押すと出ます）" spellcheck="false"><button class="btn-add" data-act="dv:presetOut:out">作る</button><button class="btn-add" data-act="dv:presetOut:copy">コピー</button></div>
+        ${msgOf("presetOut")}<div class="muted help">編成と素質Lvを入れたコードです。ゲームの素質プリセットで読み込めます。</div>
         <div class="ld-line" style="margin-top:8px"><button class="btn-add" data-act="post-note">素質ノートに投稿する（徽章も）</button></div>
         ${msgOf("post")}<div class="muted help">素質ノートの投稿ページを別のタブで開き、今の編成・素質Lv・徽章を入れた状態にします。同じビルドがすでにあれば、そのビルドの徽章として登録できます。</div>
         ${IS_LOCAL ? `<h3 style="margin-top:16px">長い共有コード</h3>
@@ -1732,16 +1732,17 @@
     catch (e) { say(key, e.message || "読み込めませんでした", true); }
   };
   function shareAct(key, op) {
-    ["preset", "code", "url"].forEach(k => { const el = $("dv-" + k); if (el) DV[k] = el.value.trim(); if (k !== key) DM[k] = null; });   // ほかの欄のメッセージは消す
+    ["preset", "presetOut", "code", "url"].forEach(k => { const el = $("dv-" + k); if (el) DV[k] = el.value.trim(); if (k !== key) DM[k] = null; });   // ほかの欄のメッセージは消す
     const v = DV[key];
     if (op === "copy") {
-      if (!v) return say(key, "コピーするものがありません（先に「作成」を押してください）", true);
+      if (!v) return say(key, "コピーするものがありません（先に「作る」を押してください）", true);
       try { navigator.clipboard.writeText(v).then(() => say(key, "コピーしました"), () => say(key, "コピーできませんでした。枠の中を選んでコピーしてください", true)); } catch (e) { say(key, "コピーできませんでした。枠の中を選んでコピーしてください", true); }
       return;
     }
-    if (key === "preset") {
-      if (op === "in") return loadPreset(v, key);
-      try { DV.preset = S.presetMake(G); say(key, "作りました。ゲームやプリセット共有サイトで読み込めます（編成と素質Lvだけ）"); } catch (e) { say(key, e.message, true); }
+    // 読込タブの「読み込む」（preset）と、共有・保存タブの「作る」（presetOut）は、欄もメッセージも分ける（作ったメッセージが読込タブに出ていた）
+    if (key === "preset") return loadPreset(v, key);
+    if (key === "presetOut") {
+      try { DV.presetOut = S.presetMake(G); say(key, "作りました。ゲームの素質プリセットと素質ノートで読み込めます（入るのは編成と素質Lvだけです）。"); } catch (e) { say(key, e.message, true); }
       return;
     }
     if (key === "code") {
