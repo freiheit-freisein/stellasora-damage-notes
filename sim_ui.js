@@ -576,7 +576,7 @@
       if (!sp) it.tags.push(tg("計算に未対応"));
       else {
         const ctl = [];
-        if (!sp.e.length) it.noeff = tg("火力に影響なし");   // 「反映」と同じ場所に出す
+        if (!sp.e.length) it.noeff = tg(sp.na ? "計算に未反映" : "火力に影響なし");   // 「反映」と同じ場所に出す。na = 火力に関わるが計算に入れていない（攻撃速度・クールタイムなど）
         else { const onv = (cs.pon || {})[key], on = onv == null ? !S.potDefOff(sp, cs) : onv; it.onc = `<label class="pz-c">反映 <input type="checkbox" data-p="${p}.pon.${key}" data-t="b"${on ? " checked" : ""}></label>`; }
         if (sp.off) it.tags.push(tg("条件付き（既定はオフ）"));
         else if (sp.offUnless) it.tags.push(tg(`条件付き（${(window.POTENTIAL_JA || {})[sp.offUnless] || sp.offUnless}がないときは既定でオフ）`));

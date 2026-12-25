@@ -122,7 +122,7 @@ window.SIM = window.SIM || {};
     const u = US[c.en];
     if (!u) return;
     SPEC[c.id] = SPEC[c.id] || {};
-    Object.keys(u).forEach(name => { SPEC[c.id][name] = { txt: u[name].txt || "", off: !!u[name].off, offUnless: u[name].offUnless, ext: u[name].ext, e: u[name].e || [], st: u[name].draft ? "draft" : "ok" }; });
+    Object.keys(u).forEach(name => { SPEC[c.id][name] = { txt: u[name].txt || "", off: !!u[name].off, offUnless: u[name].offUnless, na: !!u[name].na, ext: u[name].ext, e: u[name].e || [], st: u[name].draft ? "draft" : "ok" }; });
   });
   // まだ表も入力もない素質は、自動の下書き（data/spec_draft.js：日本語Wikiの説明文からルールで作った、確認前の内容）を使う
   const KN = { W: "属性ダメ", Bs: "スキルダメ", Bb: "通常ダメ", Bu: "必殺ダメ", mark: "印ダメ", atkPct: "攻撃力%", hpPct: "最大HP%", hpFlat: "最大HP", critRate: "会心率", critDmg: "会心ダメ",
