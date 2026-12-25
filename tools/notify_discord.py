@@ -18,6 +18,9 @@ def git(*a):
 
 
 def main():
+    bad = [a for a in sys.argv[1:] if a != "--dry-run" and not a.startswith(("--only=", "--pick=", "--extra="))]
+    if bad:   # 知らない引数（--help など）のときは送らずに止める（2026-12-25 --help で送ってしまったため）
+        print("知らない引数です（送っていません）:", " ".join(bad)); print("使えるもの: --dry-run --only=N --pick=1,2 --extra=見出し|文"); sys.exit(2)
     dry = "--dry-run" in sys.argv
     head = git("rev-parse", "--short", "HEAD").strip()
     base = LAST.read_text(encoding="utf-8").strip() if LAST.exists() else git("rev-parse", "--short", "HEAD~1").strip()
