@@ -561,7 +561,7 @@ window.POTENTIAL_JA = {
 "Donna": {
 "Condensation Orbs": "石穿つ雨垂れ",
 "Azure Night": "速達サービス",
-"Precision Marketing": "狙打ちセールス",
+"Precision Marketing": "狙い撃ちセールス",
 "Bubble Finale": "呼び込み効果",
 "Rime Shatterer": "シゴデキトーナ",
 "Tidal Echo": "配達アドレナリン",
@@ -1229,7 +1229,7 @@ window.POTENTIAL_JA = {
 "Flying Droplets": "飛び散るしぶき",
 "Flooding Shore": "岸を覆う激流",
 "Rhythm Surge": "たゆたう音の浪",
-"Thunderous Surf": "耳を震わす浪鳴",
+"Thunderous Surf": "耳震わす浪鳴",
 "Hovering Gale": "低徊する海風",
 "Words Unchanged": "変わらぬ戒め",
 "Eternal Tide": "鳴り止まぬ海鳴",
